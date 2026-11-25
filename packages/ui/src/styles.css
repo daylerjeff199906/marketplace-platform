@@ -1,0 +1,82 @@
+@import '@fontsource-variable/dm-sans';
+
+/* Tokens del Design System (docs/04_DESIGN_SYSTEM.md). Sin sombras, sin gradientes, acento #ff5a00 solo puntual. */
+@theme {
+  --color-obsidian: #09090b;
+  --color-graphite: #18181b;
+  --color-slate: #27272a;
+  --color-iron: #3f3f46;
+  --color-steel: #52525b;
+  --color-fog: #71717a;
+  --color-ash: #a1a1aa;
+  --color-mist: #d4d4d8;
+  --color-cloud: #ececee;
+  --color-paper: #f4f4f5;
+  --color-snow: #ffffff;
+  --color-ember: #ff5a00;
+  --color-subtle: #fafafa;
+
+  /* Colores semánticos de estado: solo para comunicar estado, siempre con texto + ícono. */
+  --color-ok-bg: #ecfdf3;
+  --color-ok-fg: #05603a;
+  --color-warn-bg: #fffaeb;
+  --color-warn-fg: #93370d;
+  --color-err-bg: #fef3f2;
+  --color-err-fg: #b42318;
+  --color-info-bg: #f4f4f5;
+  --color-info-fg: #3f3f46;
+
+  --font-sans: 'DM Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --radius-card: 16px;
+  --radius-panel: 10px;
+  --radius-input: 8px;
+  --radius-button: 8px;
+  --radius-badge: 6px;
+  --radius-pill: 10000px;
+
+  --breakpoint-xs: 22.5rem;
+}
+
+:root {
+  --page-max-width: 1200px;
+  --focus-outline: 2px solid #09090b;
+}
+
+html {
+  background: var(--color-paper);
+  color: var(--color-obsidian);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  min-height: 100dvh;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: var(--focus-outline);
+  outline-offset: 2px;
+}
+
+/* Respeta la preferencia de movimiento reducido. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+@keyframes mp-pulse {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(9 9 11 / 0.4);
+}

@@ -1,0 +1,1825 @@
+// Fases 1-2 — identidad, merchants, catálogo e inventario (docs/03_DATABASE.md). Las migraciones se versionan en ./migrations.
+// Restricciones que Prisma no modela (CHECK, índices parciales, triggers append-only) viven en SQL de migración.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PlatformRole {
+  SUPER_ADMIN
+  OPERATIONS_ADMIN
+  FINANCE_ADMIN
+  CATALOG_MODERATOR
+  SUPPORT_AGENT
+  READ_ONLY
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum SessionAudience {
+  STOREFRONT
+  SELLER
+  ADMIN
+}
+
+enum UserTokenPurpose {
+  EMAIL_VERIFY
+  PASSWORD_RESET
+  /// Enlace de activación de una cuenta de negocio creada por el administrador (el titular define su contraseña).
+  ACCOUNT_SETUP
+}
+
+enum MerchantType {
+  PLATFORM
+  THIRD_PARTY
+}
+
+enum MerchantStatus {
+  DRAFT
+  IN_REVIEW
+  NEEDS_INFO
+  APPROVED
+  SUSPENDED
+  REJECTED
+}
+
+enum MerchantRole {
+  OWNER
+  MANAGER
+  STAFF
+}
+
+enum MemberStatus {
+  ACTIVE
+  INVITED
+  REVOKED
+}
+
+enum MerchantAddressKind {
+  STORE
+}
+
+enum TaxProfileStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  REJECTED
+  /// Reemplazado por un cambio de RUC aprobado: conserva el historial (comprobantes ya emitidos) pero ya no emite.
+  SUPERSEDED
+}
+
+enum MerchantChangeKind {
+  TAX_PROFILE
+  OWNERSHIP
+}
+
+enum MerchantChangeStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}
+
+/// Tipo de vendedor declarado al registrarse (no implica condición tributaria).
+enum SellerKind {
+  INDIVIDUAL
+  BUSINESS
+  ONLINE_STORE
+}
+
+/// Nivel de confianza del comercio. Solo un administrador lo sube; vender exige al menos IDENTITY_VERIFIED.
+enum VerificationLevel {
+  UNVERIFIED
+  IDENTITY_VERIFIED
+  BUSINESS_VERIFIED
+}
+
+enum IdentityDocType {
+  DNI
+  CE
+  RUC
+}
+
+/// NOT_PROVIDED = el vendedor no informó documento; PENDING = «por verificar».
+enum IdentityDocStatus {
+  NOT_PROVIDED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum NotificationChannel {
+  EMAIL
+}
+
+enum NotificationStatus {
+  PENDING
+  SENT
+  FAILED
+}
+
+model User {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  email            String
+  emailNormalized  String        @unique
+  passwordHash     String
+  /// false = cuenta creada con un proveedor externo; passwordHash es aleatorio e inutilizable.
+  hasPassword      Boolean       @default(true)
+  displayName      String
+  phone            String?
+  status           UserStatus    @default(ACTIVE)
+  platformRole     PlatformRole?
+  emailVerifiedAt  DateTime?     @db.Timestamptz(3)
+  failedLoginCount Int           @default(0)
+  lockedUntil      DateTime?     @db.Timestamptz(3)
+  lastLoginAt      DateTime?     @db.Timestamptz(3)
+  createdAt        DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  sessions               Session[]
+  identities             UserIdentity[]
+  tokens                 UserToken[]
+  memberships            MerchantMember[]
+  createdMerchants       Merchant[]              @relation("MerchantCreator")
+  purchasesCreated       Purchase[]              @relation("PurchaseCreator")
+  salesCreated           Sale[]                  @relation("SaleCreator")
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+  statusEvents           MerchantStatusEvent[]
+  moderatedProducts      Product[]               @relation("ProductModerator")
+  moderatedListings      Listing[]               @relation("ListingModerator")
+  inventoryMovements     InventoryMovement[]     @relation("MovementActor")
+  addresses              BuyerAddress[]
+  carts                  Cart[]
+  checkouts              Checkout[]
+  orderHistory           OrderStatusHistory[]    @relation("OrderHistoryActor")
+  shipments              Shipment[]              @relation("ShipmentCreator")
+  refundsRequested       Refund[]                @relation("RefundRequester")
+  commissionRulesCreated CommissionRule[]        @relation("CommissionRuleCreator")
+  casesResolved          ReconciliationCase[]    @relation("CaseResolver")
+  invitationsSent        MerchantInvitation[]    @relation("InvitationSender")
+  documentsUploaded      SellerDocument[]        @relation("DocumentUploader")
+  documentsReviewed      SellerDocument[]        @relation("DocumentReviewer")
+  shipmentEvents         ShipmentEvent[]         @relation("ShipmentEventActor")
+  returnsRequested       Return[]                @relation("ReturnRequester")
+  returnsDecided         Return[]                @relation("ReturnDecider")
+  returnEvents           ReturnEvent[]           @relation("ReturnEventActor")
+  returnEvidence         ReturnEvidence[]        @relation("EvidenceUploader")
+  changesRequested       MerchantChangeRequest[] @relation("ChangeRequester")
+  changesDecided         MerchantChangeRequest[] @relation("ChangeDecider")
+  mfa                    UserMfa?
+  recoveryCodes          UserRecoveryCode[]
+
+  @@index([platformRole])
+}
+
+/// Sesión opaca server-side. Solo se guarda el hash SHA-256 del token; el valor viaja en cookie HttpOnly.
+model Session {
+  id               String          @id @default(uuid(7)) @db.Uuid
+  userId           String          @db.Uuid
+  audience         SessionAudience
+  tokenHash        String          @unique
+  activeMerchantId String?         @db.Uuid
+  ip               String?
+  userAgent        String?
+  createdAt        DateTime        @default(now()) @db.Timestamptz(3)
+  lastUsedAt       DateTime        @default(now()) @db.Timestamptz(3)
+  expiresAt        DateTime        @db.Timestamptz(3)
+  revokedAt        DateTime?       @db.Timestamptz(3)
+  /// Segundo factor superado en ESTA sesión (backoffice). null = pendiente de desafío o de enrolamiento.
+  mfaVerifiedAt    DateTime?       @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, revokedAt])
+  @@index([expiresAt])
+}
+
+/// Segundo factor TOTP del personal de plataforma. El secreto va cifrado (AES-GCM); sin `confirmedAt` el enrolamiento
+/// está a medias y no cuenta como activo. `lastStep` impide reutilizar un código.
+model UserMfa {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @unique @db.Uuid
+  secretEnc   String
+  confirmedAt DateTime? @db.Timestamptz(3)
+  lastStep    Int?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/// Códigos de recuperación de un solo uso (solo su hash). Se regeneran en bloque.
+model UserRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String    @unique
+  usedAt    DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, usedAt])
+}
+
+/// Identidad federada (p. ej. Google). Se vincula por (provider, subject), nunca solo por correo. Sin tokens.
+model UserIdentity {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @db.Uuid
+  provider    String
+  subject     String
+  email       String
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  lastLoginAt DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([provider, subject])
+  @@unique([userId, provider])
+}
+
+/// Tokens de un solo uso (verificación de correo, reset de contraseña). Solo hash persistido.
+model UserToken {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  userId    String           @db.Uuid
+  purpose   UserTokenPurpose
+  tokenHash String           @unique
+  expiresAt DateTime         @db.Timestamptz(3)
+  usedAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, purpose])
+}
+
+model Merchant {
+  id                     String            @id @default(uuid(7)) @db.Uuid
+  type                   MerchantType
+  name                   String
+  slug                   String            @unique
+  description            String?
+  status                 MerchantStatus    @default(DRAFT)
+  statusReason           String?
+  contactEmail           String
+  contactPhone           String
+  termsAcceptedAt        DateTime?         @db.Timestamptz(3)
+  submittedAt            DateTime?         @db.Timestamptz(3)
+  approvedAt             DateTime?         @db.Timestamptz(3)
+  suspendedAt            DateTime?         @db.Timestamptz(3)
+  createdById            String?           @db.Uuid
+  /// Logo de la tienda (imagen validada por firma; vive en el almacenamiento de objetos).
+  logoKey                String?
+  logoMime               String?
+  logoSha256             String?
+  /// Políticas públicas y horario de atención (texto libre acotado).
+  shippingPolicy         String?
+  returnPolicy           String?
+  businessHours          String?
+  /// Umbral (unidades disponibles) por debajo del cual el stock se considera crítico.
+  lowStockThreshold      Int               @default(5)
+  /// WhatsApp público para recibir pedidos (solo dígitos con código de país). Si falta se usa el teléfono de contacto.
+  whatsappNumber         String?
+  /// false = modo interno: el negocio opera su inventario, clientes y ventas sin aparecer en ninguna superficie pública.
+  publicStoreEnabled     Boolean           @default(true)
+  /// Correlativo de las ventas directas del negocio (se asigna bajo bloqueo de fila).
+  nextSaleNumber         Int               @default(1)
+  /// Recojo en tienda: el comprador puede elegir retirar en la dirección de la tienda (sin costo de envío).
+  pickupEnabled          Boolean           @default(false)
+  pickupInstructions     String?
+  /// Peso (g) que se asume por unidad cuando la variante no declara el suyo.
+  defaultItemWeightGrams Int               @default(500)
+  /// Tipo declarado y nivel de verificación (el nivel solo lo cambia un administrador).
+  sellerKind             SellerKind        @default(INDIVIDUAL)
+  verificationLevel      VerificationLevel @default(UNVERIFIED)
+  /// Documento de identidad OPCIONAL: se informa, queda «por verificar» y lo confirma un administrador.
+  identityDocType        IdentityDocType?
+  identityDocNumber      String?
+  identityDocStatus      IdentityDocStatus @default(NOT_PROVIDED)
+  identityReviewNote     String?
+  identityVerifiedAt     DateTime?         @db.Timestamptz(3)
+  /// Último paso del asistente de alta (0-4) para retomarlo desde otro dispositivo.
+  onboardingStep         Int               @default(0)
+  /// Idempotency-Key de la creación: reintentos del cliente no duplican comercios.
+  idempotencyKey         String?
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @db.Timestamptz(3)
+
+  createdBy           User?                   @relation("MerchantCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  members             MerchantMember[]
+  addresses           MerchantAddress[]
+  taxProfiles         MerchantTaxProfile[]
+  statusEvents        MerchantStatusEvent[]
+  products            Product[]               @relation("ProductOwner")
+  listings            Listing[]
+  warehouses          Warehouse[]
+  mediaAssets         MediaAsset[]
+  sellerOrders        SellerOrder[]
+  shippingRates       ShippingRate[]
+  providerConnections ProviderConnection[]
+  commissionRules     CommissionRule[]
+  invoices            Invoice[]
+  invitations         MerchantInvitation[]
+  documents           SellerDocument[]
+  changeRequests      MerchantChangeRequest[]
+  customers           Customer[]
+  customerInquiries   CustomerInquiry[]
+  suppliers           Supplier[]
+  purchases           Purchase[]
+  directSales         Sale[]
+
+  @@unique([createdById, idempotencyKey])
+  @@index([identityDocType, identityDocNumber])
+  @@index([status, createdAt])
+  @@index([type, status])
+}
+
+model MerchantMember {
+  id                  String       @id @default(uuid(7)) @db.Uuid
+  merchantId          String       @db.Uuid
+  userId              String       @db.Uuid
+  role                MerchantRole
+  status              MemberStatus @default(ACTIVE)
+  invitedById         String?      @db.Uuid
+  /// Última vez que este miembro abrió el centro de notificaciones del comercio.
+  notificationsSeenAt DateTime?    @db.Timestamptz(3)
+  createdAt           DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime     @updatedAt @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, userId])
+  @@index([userId, status])
+}
+
+model MerchantAddress {
+  id          String              @id @default(uuid(7)) @db.Uuid
+  merchantId  String              @db.Uuid
+  kind        MerchantAddressKind @default(STORE)
+  ubigeo      String
+  addressLine String
+  reference   String?
+  createdAt   DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime            @updatedAt @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, kind])
+}
+
+model MerchantTaxProfile {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  merchantId    String           @db.Uuid
+  ruc           String
+  legalName     String
+  fiscalAddress String
+  ubigeo        String
+  /// VERIFIED solo lo fija un administrador con evidencia; el formato del RUC no implica habilitación SUNAT.
+  status        TaxProfileStatus @default(PENDING_VERIFICATION)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  fiscalConnections FiscalConnection[]
+  invoiceSeries     InvoiceSeries[]
+  invoices          Invoice[]
+
+  @@unique([merchantId, ruc])
+  @@index([ruc])
+}
+
+/// Solicitud de un cambio sensible de un comercio YA aprobado (datos tributarios o titular). La decide la plataforma;
+/// una vez decidida es inmutable (trigger). El pedido a aprobar vive en `payload` (sin secretos).
+model MerchantChangeRequest {
+  id            String               @id @default(uuid(7)) @db.Uuid
+  merchantId    String               @db.Uuid
+  kind          MerchantChangeKind
+  status        MerchantChangeStatus @default(PENDING)
+  requestedById String               @db.Uuid
+  /// TAX_PROFILE: {ruc, legalName, fiscalAddress, ubigeo}. OWNERSHIP: {newOwnerUserId}.
+  payload       Json
+  reason        String
+  /// Documentos de respaldo ya subidos por el comercio (SellerDocument).
+  documentIds   String[]             @db.Uuid
+  decidedById   String?              @db.Uuid
+  decisionNote  String?
+  decidedAt     DateTime?            @db.Timestamptz(3)
+  createdAt     DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime             @updatedAt @db.Timestamptz(3)
+
+  merchant    Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  requestedBy User     @relation("ChangeRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy   User?    @relation("ChangeDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([merchantId, createdAt])
+}
+
+/// Historial inmutable de estados del comercio (append-only, ver trigger en migración).
+model MerchantStatusEvent {
+  id         String          @id @default(uuid(7)) @db.Uuid
+  merchantId String          @db.Uuid
+  fromStatus MerchantStatus?
+  toStatus   MerchantStatus
+  actorId    String?         @db.Uuid
+  reason     String?
+  createdAt  DateTime        @default(now()) @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  actor    User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId, createdAt])
+}
+
+/// Auditoría append-only (ver trigger en migración). metadata solo con campos no sensibles.
+model AuditLog {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  actorId      String?  @db.Uuid
+  merchantId   String?  @db.Uuid
+  action       String
+  resourceType String
+  resourceId   String
+  requestId    String?
+  ip           String?
+  metadata     Json?
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([createdAt])
+  @@index([merchantId, createdAt])
+  @@index([resourceType, resourceId])
+  @@index([action, createdAt])
+}
+
+/// Outbox transaccional: se inserta en la MISMA transacción que el cambio de dominio.
+model OutboxEvent {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  eventType     String
+  aggregateType String
+  aggregateId   String
+  version       Int       @default(1)
+  payload       Json
+  correlationId String?
+  /// Deduplicación: un mismo hecho de dominio no genera dos eventos.
+  dedupeKey     String?   @unique
+  availableAt   DateTime  @default(now()) @db.Timestamptz(3)
+  processedAt   DateTime? @db.Timestamptz(3)
+  attempts      Int       @default(0)
+  lastError     String?
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([processedAt, availableAt])
+}
+
+model Notification {
+  id            String              @id @default(uuid(7)) @db.Uuid
+  userId        String              @db.Uuid
+  channel       NotificationChannel
+  template      String
+  status        NotificationStatus  @default(PENDING)
+  /// Clave del evento de outbox que la originó (idempotencia del consumidor).
+  sourceEventId String
+  sentAt        DateTime?           @db.Timestamptz(3)
+  error         String?
+  createdAt     DateTime            @default(now()) @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([sourceEventId, channel, template, userId])
+  @@index([userId, createdAt])
+}
+
+// ============================================================================
+// Fase 2 — catálogo, ofertas e inventario (docs/03_DATABASE.md, docs/02_BUSINESS_LOGIC.md)
+// Product/Variant describen el artículo; Listing es la oferta de UN comercio; el stock vive por oferta+almacén.
+// ============================================================================
+
+enum ProductStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  ARCHIVED
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING_REVIEW
+  ACTIVE
+  PAUSED
+  REJECTED
+}
+
+enum InventoryMovementType {
+  RECEIPT
+  ADJUSTMENT
+  TRANSFER_IN
+  TRANSFER_OUT
+  SALE
+  RETURN
+}
+
+enum ReservationStatus {
+  ACTIVE
+  CONSUMED
+  RELEASED
+  EXPIRED
+}
+
+model Category {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  parentId  String?  @db.Uuid
+  name      String
+  slug      String   @unique
+  sortOrder Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  parent          Category?        @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children        Category[]       @relation("CategoryTree")
+  products        Product[]
+  commissionRules CommissionRule[]
+
+  @@index([parentId, sortOrder])
+}
+
+model Brand {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  name      String
+  slug      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  products Product[]
+}
+
+/// Ficha global del artículo. `ownerMerchantId` = quien la propuso: solo él (o un admin) puede editarla.
+model Product {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  ownerMerchantId String        @db.Uuid
+  categoryId      String        @db.Uuid
+  brandId         String?       @db.Uuid
+  name            String
+  slug            String        @unique
+  description     String
+  status          ProductStatus @default(DRAFT)
+  statusReason    String?
+  /// Concurrencia optimista: se incrementa en cada edición de contenido.
+  version         Int           @default(1)
+  submittedAt     DateTime?     @db.Timestamptz(3)
+  moderatedAt     DateTime?     @db.Timestamptz(3)
+  moderatedById   String?       @db.Uuid
+  /// Idempotency-Key de la creación: reintentos del cliente no duplican fichas.
+  idempotencyKey  String?
+  createdAt       DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime      @updatedAt @db.Timestamptz(3)
+
+  owner       Merchant         @relation("ProductOwner", fields: [ownerMerchantId], references: [id], onDelete: Restrict)
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  brand       Brand?           @relation(fields: [brandId], references: [id], onDelete: Restrict)
+  moderatedBy User?            @relation("ProductModerator", fields: [moderatedById], references: [id], onDelete: Restrict)
+  variants    ProductVariant[]
+  media       MediaAsset[]
+
+  @@unique([ownerMerchantId, idempotencyKey])
+  @@index([categoryId, status])
+  @@index([status, submittedAt])
+  @@index([ownerMerchantId, status])
+}
+
+model ProductVariant {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  productId   String   @db.Uuid
+  /// Clave canónica de los atributos (ver variantKeyOf): "color=rojo|talla=m" o "default".
+  variantKey  String
+  attributes  Json
+  gtin        String?
+  /// Peso y medidas (opcionales) para calcular el envío por peso/volumen.
+  weightGrams Int?
+  lengthCm    Int?
+  widthCm     Int?
+  heightCm    Int?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  product  Product      @relation(fields: [productId], references: [id], onDelete: Restrict)
+  listings Listing[]
+  media    MediaAsset[]
+
+  @@unique([productId, variantKey])
+  @@index([gtin])
+}
+
+/// Imagen de producto en almacenamiento S3-compatible. Borrado lógico: nunca se pierde un archivo referenciado.
+model MediaAsset {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  merchantId  String    @db.Uuid
+  productId   String    @db.Uuid
+  objectKey   String    @unique
+  mime        String
+  sizeBytes   Int
+  sha256      String
+  position    Int       @default(0)
+  altText     String?
+  /// Foto propia de una variante (null = general del producto). Debe ser variante del MISMO producto (trigger).
+  variantId   String?   @db.Uuid
+  /// Derivados WebP generados al subir (null en imágenes anteriores: se sirve el original).
+  thumbKey    String?
+  mediumKey   String?
+  width       Int?
+  height      Int?
+  createdById String?   @db.Uuid
+  deletedAt   DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  product  Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  merchant Merchant        @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  variant  ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([productId, position])
+  @@index([variantId])
+}
+
+/// Oferta comercial: pertenece a UN comercio y apunta a una variante. Solo la oferta vende.
+model Listing {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  merchantId     String        @db.Uuid
+  variantId      String        @db.Uuid
+  sellerSku      String
+  /// Céntimos (BigInt). Se serializa como string en JSON.
+  priceMinor     BigInt
+  currency       String        @default("PEN")
+  status         ListingStatus @default(DRAFT)
+  statusReason   String?
+  /// true si la pausó un administrador: el vendedor no puede reanudarla por su cuenta.
+  pausedByAdmin  Boolean       @default(false)
+  version        Int           @default(1)
+  submittedAt    DateTime?     @db.Timestamptz(3)
+  moderatedAt    DateTime?     @db.Timestamptz(3)
+  moderatedById  String?       @db.Uuid
+  idempotencyKey String?
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+
+  merchant      Merchant               @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  variant       ProductVariant         @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  moderatedBy   User?                  @relation("ListingModerator", fields: [moderatedById], references: [id], onDelete: Restrict)
+  balances      InventoryBalance[]
+  movements     InventoryMovement[]
+  reservations  InventoryReservation[]
+  cartItems     CartItem[]
+  orderItems    OrderItem[]
+  purchaseItems PurchaseItem[]
+  saleItems     SaleItem[]
+
+  @@unique([merchantId, sellerSku])
+  @@unique([merchantId, variantId])
+  @@unique([merchantId, idempotencyKey])
+  @@index([variantId, status])
+  @@index([merchantId, status])
+  @@index([status, submittedAt])
+}
+
+model Warehouse {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  merchantId  String   @db.Uuid
+  name        String
+  ubigeo      String
+  addressLine String
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  merchant      Merchant               @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  balances      InventoryBalance[]
+  movements     InventoryMovement[]
+  reservations  InventoryReservation[]
+  purchaseItems PurchaseItem[]
+  saleItems     SaleItem[]
+
+  @@unique([merchantId, name])
+  @@index([merchantId, isActive])
+}
+
+/// Saldo por oferta+almacén. CHECK en SQL: onHand>=0, reserved>=0, reserved<=onHand. available = onHand - reserved.
+model InventoryBalance {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  listingId   String   @db.Uuid
+  warehouseId String   @db.Uuid
+  onHand      Int      @default(0)
+  reserved    Int      @default(0)
+  version     Int      @default(0)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@unique([listingId, warehouseId])
+  @@index([warehouseId])
+}
+
+/// Libro de movimientos inmutable (trigger append-only). Corregir = nuevo movimiento compensatorio.
+model InventoryMovement {
+  id             String                @id @default(uuid(7)) @db.Uuid
+  listingId      String                @db.Uuid
+  warehouseId    String                @db.Uuid
+  merchantId     String                @db.Uuid
+  type           InventoryMovementType
+  /// Delta firmado sobre onHand (entrada > 0, salida < 0).
+  quantity       Int
+  onHandAfter    Int
+  reason         String?
+  sourceType     String?
+  sourceId       String?
+  idempotencyKey String?
+  actorId        String?               @db.Uuid
+  createdAt      DateTime              @default(now()) @db.Timestamptz(3)
+
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+  actor     User?     @relation("MovementActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, idempotencyKey])
+  @@index([listingId, warehouseId, createdAt])
+  @@index([merchantId, createdAt])
+}
+
+/// Reserva con TTL ligada a un Checkout (FK desde la Fase 3).
+model InventoryReservation {
+  id          String            @id @default(uuid(7)) @db.Uuid
+  checkoutId  String            @db.Uuid
+  listingId   String            @db.Uuid
+  warehouseId String            @db.Uuid
+  quantity    Int
+  status      ReservationStatus @default(ACTIVE)
+  expiresAt   DateTime          @db.Timestamptz(3)
+  resolvedAt  DateTime?         @db.Timestamptz(3)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(3)
+
+  checkout  Checkout  @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@unique([checkoutId, listingId, warehouseId])
+  @@index([status, expiresAt])
+  @@index([listingId, status])
+}
+
+// ============================================================================
+// Fase 3 — carrito, checkout multivendedor, pedidos por vendedor y envío manual
+// Un Checkout agrupa N SellerOrder; cada SellerOrder tiene artículos de UN solo comercio (invariante 3).
+// ============================================================================
+
+enum CartStatus {
+  ACTIVE
+  CONVERTED
+}
+
+enum CheckoutStatus {
+  PAYMENT_PENDING
+  PARTIALLY_PAID
+  PAID
+  CANCELED
+  EXPIRED
+}
+
+enum FulfillmentMethod {
+  DELIVERY
+  PICKUP
+}
+
+enum SellerOrderStatus {
+  PENDING_PAYMENT
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELED
+  EXPIRED
+}
+
+/// Dirección de entrega del comprador (Perú, con ubigeo INEI). Borrado lógico: los pedidos guardan su snapshot.
+model BuyerAddress {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  userId        String    @db.Uuid
+  recipientName String
+  phone         String
+  ubigeo        String
+  addressLine   String
+  reference     String?
+  isDefault     Boolean   @default(false)
+  deletedAt     DateTime? @db.Timestamptz(3)
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, deletedAt])
+}
+
+model Cart {
+  id        String     @id @default(uuid(7)) @db.Uuid
+  userId    String     @db.Uuid
+  status    CartStatus @default(ACTIVE)
+  currency  String     @default("PEN")
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  user      User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  items     CartItem[]
+  checkouts Checkout[]
+
+  @@index([userId, status])
+}
+
+/// El carrito guarda solo listingId + cantidad: el precio SIEMPRE se lee del servidor (nunca del cliente).
+model CartItem {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  cartId    String   @db.Uuid
+  listingId String   @db.Uuid
+  quantity  Int
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  cart    Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+
+  @@unique([cartId, listingId])
+}
+
+model Checkout {
+  id               String         @id @default(uuid(7)) @db.Uuid
+  buyerId          String         @db.Uuid
+  cartId           String?        @db.Uuid
+  status           CheckoutStatus @default(PAYMENT_PENDING)
+  currency         String         @default("PEN")
+  subtotalMinor    BigInt
+  shippingMinor    BigInt
+  totalMinor       BigInt
+  /// Vencimiento del pago: pasado este instante sin pago aprobado se libera el stock reservado.
+  expiresAt        DateTime       @db.Timestamptz(3)
+  /// Snapshot de la dirección elegida: editar o borrar la dirección no altera pedidos existentes.
+  addressSnapshot  Json
+  /// Datos para el comprobante (opcionales): RUC => factura; DNI/CE => boleta nominativa; sin datos => boleta de venta menor.
+  billingDocType   String?
+  billingDocNumber String?
+  billingName      String?
+  idempotencyKey   String
+  createdAt        DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime       @updatedAt @db.Timestamptz(3)
+
+  buyer        User                   @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  cart         Cart?                  @relation(fields: [cartId], references: [id], onDelete: Restrict)
+  orders       SellerOrder[]
+  reservations InventoryReservation[]
+
+  @@unique([buyerId, idempotencyKey])
+  @@index([buyerId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model SellerOrder {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  /// Número legible y correlativo para soporte (no es un correlativo fiscal).
+  number         Int               @unique @default(autoincrement())
+  checkoutId     String            @db.Uuid
+  merchantId     String            @db.Uuid
+  status         SellerOrderStatus @default(PENDING_PAYMENT)
+  currency       String            @default("PEN")
+  subtotalMinor  BigInt
+  shippingMinor  BigInt
+  /// IGV contenido (informativo). El tratamiento fiscal real lo define la Fase 5.
+  taxMinor       BigInt
+  totalMinor     BigInt
+  /// Entrega a domicilio o recojo en tienda (elegido por el comprador en el checkout).
+  fulfillment    FulfillmentMethod @default(DELIVERY)
+  /// Peso facturable (g) con el que se cotizó el envío (auditoría).
+  billableGrams  Int?
+  /// Dirección y datos de recojo al momento de la compra (snapshot), solo si fulfillment = PICKUP.
+  pickupSnapshot Json?
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+
+  checkout       Checkout             @relation(fields: [checkoutId], references: [id], onDelete: Restrict)
+  merchant       Merchant             @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  items          OrderItem[]
+  history        OrderStatusHistory[]
+  shipment       Shipment?
+  invoices       Invoice[]
+  returns        Return[]
+  paymentIntents PaymentIntent[]
+  commission     Commission?
+  refunds        Refund[]
+
+  @@unique([checkoutId, merchantId])
+  @@index([merchantId, status, createdAt])
+  @@index([checkoutId])
+}
+
+/// Línea del pedido con snapshot completo: cambios posteriores de nombre, imagen o precio no la alteran.
+model OrderItem {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  sellerOrderId  String   @db.Uuid
+  listingId      String   @db.Uuid
+  variantId      String   @db.Uuid
+  quantity       Int
+  unitPriceMinor BigInt
+  totalMinor     BigInt
+  taxMinor       BigInt
+  snapshot       Json
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+
+  sellerOrder SellerOrder  @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  listing     Listing      @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  returnItems ReturnItem[]
+
+  @@index([sellerOrderId])
+  @@index([listingId])
+}
+
+/// Historial inmutable de estados del pedido (append-only por trigger).
+model OrderStatusHistory {
+  id            String             @id @default(uuid(7)) @db.Uuid
+  sellerOrderId String             @db.Uuid
+  fromStatus    SellerOrderStatus?
+  toStatus      SellerOrderStatus
+  actorId       String?            @db.Uuid
+  reason        String?
+  createdAt     DateTime           @default(now()) @db.Timestamptz(3)
+
+  sellerOrder SellerOrder @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  actor       User?       @relation("OrderHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([sellerOrderId, createdAt])
+}
+
+/// Despacho manual (MVP): el comercio registra transportista y código de seguimiento.
+model Shipment {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  sellerOrderId String    @unique @db.Uuid
+  carrier       String
+  trackingCode  String?
+  shippedAt     DateTime? @db.Timestamptz(3)
+  deliveredAt   DateTime? @db.Timestamptz(3)
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  sellerOrder SellerOrder     @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  createdBy   User?           @relation("ShipmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  events      ShipmentEvent[]
+}
+
+/// Tarifa manual de envío por comercio y departamento ("*" = resto del país). Sin tarifa = no despacha allí.
+model ShippingRate {
+  id              String   @id @default(uuid(7)) @db.Uuid
+  merchantId      String   @db.Uuid
+  department      String
+  priceMinor      BigInt
+  freeOverMinor   BigInt?
+  /// Peso (g) que cubre el precio base; null = tarifa plana (el peso no encarece).
+  baseWeightGrams Int?
+  /// Costo por cada kg (o fracción) sobre el peso base.
+  extraPerKgMinor BigInt   @default(0)
+  /// Peso máximo que se despacha a este destino; null = sin tope.
+  maxWeightGrams  Int?
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime @updatedAt @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, department])
+}
+
+// ============================================================================
+// Fase 4 — pagos por vendedor, comisiones, libro contable y reembolsos
+// El marketplace NO custodia fondos: el ledger registra hechos económicos esperados, no saldos retirables.
+// ============================================================================
+
+enum PaymentIntentStatus {
+  CREATED
+  PENDING
+  APPROVED
+  FAILED
+  CANCELED
+  PARTIALLY_REFUNDED
+  REFUNDED
+  CHARGEBACK
+}
+
+enum ConnectionStatus {
+  CONNECTED
+  REVOKED
+  EXPIRED
+}
+
+enum WebhookStatus {
+  RECEIVED
+  PROCESSED
+  QUARANTINED
+  FAILED
+}
+
+enum RefundStatus {
+  COMPLETED
+  FAILED
+}
+
+enum CommissionStatus {
+  PENDING
+  ACCRUED
+  PARTIALLY_REVERSED
+  REVERSED
+}
+
+enum ReconciliationType {
+  LATE_PAYMENT
+  AMOUNT_MISMATCH
+  MERCHANT_MISMATCH
+  UNKNOWN_CHARGE
+}
+
+enum ReconciliationStatus {
+  OPEN
+  RESOLVED
+}
+
+enum LedgerAccountKind {
+  PROVIDER_RECEIVABLE
+  MERCHANT_EXPECTED
+  PLATFORM_FEE_REVENUE
+}
+
+enum LedgerSide {
+  DEBIT
+  CREDIT
+}
+
+/// Cuenta de cobro del comercio en un proveedor. Los tokens OAuth van CIFRADOS (SecretBox) y nunca se registran.
+model ProviderConnection {
+  id                String           @id @default(uuid(7)) @db.Uuid
+  merchantId        String           @db.Uuid
+  provider          String
+  externalAccountId String
+  accessTokenEnc    String?
+  refreshTokenEnc   String?
+  tokenExpiresAt    DateTime?        @db.Timestamptz(3)
+  status            ConnectionStatus @default(CONNECTED)
+  /// Conexión simulada del adaptador fake (solo DEV/TEST): sin cuenta real.
+  simulated         Boolean          @default(false)
+  connectedAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime         @updatedAt @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantId, provider, externalAccountId])
+  @@index([merchantId, provider, status])
+}
+
+/// `state` firmado del flujo OAuth: se guarda su hash, se asocia a sesión+comercio y se usa una sola vez.
+model OAuthState {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  stateHash  String    @unique
+  merchantId String    @db.Uuid
+  userId     String    @db.Uuid
+  provider   String
+  expiresAt  DateTime  @db.Timestamptz(3)
+  usedAt     DateTime? @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+}
+
+/// Solicitud local de cobro de UN pedido de vendedor. Un reintento tras un fallo crea un intento nuevo.
+model PaymentIntent {
+  id                  String              @id @default(uuid(7)) @db.Uuid
+  sellerOrderId       String              @db.Uuid
+  provider            String
+  idempotencyKey      String
+  amountMinor         BigInt
+  marketplaceFeeMinor BigInt
+  currency            String              @default("PEN")
+  status              PaymentIntentStatus @default(CREATED)
+  externalChargeId    String?
+  redirectUrl         String?
+  lastError           String?
+  createdAt           DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime            @updatedAt @db.Timestamptz(3)
+
+  sellerOrder SellerOrder          @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  transaction PaymentTransaction?
+  cases       ReconciliationCase[]
+
+  @@unique([provider, idempotencyKey])
+  @@unique([provider, externalChargeId])
+  @@index([sellerOrderId, status])
+  @@index([status, updatedAt])
+}
+
+/// Resultado CONFIRMADO del pago (consultado al proveedor), con su ID externo.
+model PaymentTransaction {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  intentId          String   @unique @db.Uuid
+  provider          String
+  externalPaymentId String
+  providerAccountId String
+  amountMinor       BigInt
+  refundedMinor     BigInt   @default(0)
+  /// null = el proveedor no lo informó (no se inventa).
+  providerFeeMinor  BigInt?
+  currency          String   @default("PEN")
+  approvedAt        DateTime @db.Timestamptz(3)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  intent  PaymentIntent @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  refunds Refund[]
+
+  @@unique([provider, providerAccountId, externalPaymentId])
+}
+
+model Refund {
+  id                   String       @id @default(uuid(7)) @db.Uuid
+  paymentTransactionId String       @db.Uuid
+  sellerOrderId        String       @db.Uuid
+  amountMinor          BigInt
+  reason               String
+  status               RefundStatus
+  providerRefundId     String?
+  idempotencyKey       String       @unique
+  returnId             String?      @db.Uuid
+  requestedById        String       @db.Uuid
+  error                String?
+  createdAt            DateTime     @default(now()) @db.Timestamptz(3)
+
+  transaction PaymentTransaction @relation(fields: [paymentTransactionId], references: [id], onDelete: Restrict)
+  sellerOrder SellerOrder        @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  requestedBy User               @relation("RefundRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  return      Return?            @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  creditNote  Invoice?
+
+  @@index([sellerOrderId])
+}
+
+/// Bandeja de entrada de webhooks: la unicidad (proveedor, cuenta, evento) deduplica reentregas.
+model WebhookInbox {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  provider    String
+  accountId   String
+  eventId     String
+  /// SHA-256 del cuerpo recibido (no se guarda el cuerpo).
+  payloadHash String
+  status      WebhookStatus @default(RECEIVED)
+  note        String?
+  receivedAt  DateTime      @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?     @db.Timestamptz(3)
+
+  cases ReconciliationCase[]
+
+  @@unique([provider, accountId, eventId])
+  @@index([status, receivedAt])
+}
+
+/// Regla de comisión versionada (docs/08): alcance global/comercio/categoría, tasa en puntos básicos + cargo fijo.
+model CommissionRule {
+  id            String    @id @default(uuid(7)) @db.Uuid
+  merchantId    String?   @db.Uuid
+  categoryId    String?   @db.Uuid
+  rateBps       Int
+  fixedFeeMinor BigInt    @default(0)
+  priority      Int       @default(0)
+  validFrom     DateTime  @db.Timestamptz(3)
+  validTo       DateTime? @db.Timestamptz(3)
+  isActive      Boolean   @default(true)
+  createdById   String?   @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  merchant    Merchant?    @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  category    Category?    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy   User?        @relation("CommissionRuleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  commissions Commission[]
+
+  @@index([isActive, validFrom])
+}
+
+/// Comisión de UNA venta con la regla CONGELADA al calcularla: cambiar la tasa después no la altera.
+model Commission {
+  id            String           @id @default(uuid(7)) @db.Uuid
+  sellerOrderId String           @unique @db.Uuid
+  ruleId        String?          @db.Uuid
+  ruleSnapshot  Json
+  baseMinor     BigInt
+  rateBps       Int
+  fixedFeeMinor BigInt
+  feeMinor      BigInt
+  reversedMinor BigInt           @default(0)
+  status        CommissionStatus @default(PENDING)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  sellerOrder SellerOrder     @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  rule        CommissionRule? @relation(fields: [ruleId], references: [id], onDelete: Restrict)
+}
+
+/// Caso para conciliación manual: pagos tardíos, importes distintos, cuentas que no coinciden, cobros sin pedido.
+model ReconciliationCase {
+  id             String               @id @default(uuid(7)) @db.Uuid
+  type           ReconciliationType
+  status         ReconciliationStatus @default(OPEN)
+  intentId       String?              @db.Uuid
+  webhookInboxId String?              @db.Uuid
+  details        Json
+  resolution     String?
+  resolvedById   String?              @db.Uuid
+  resolvedAt     DateTime?            @db.Timestamptz(3)
+  createdAt      DateTime             @default(now()) @db.Timestamptz(3)
+
+  intent       PaymentIntent? @relation(fields: [intentId], references: [id], onDelete: Restrict)
+  webhookInbox WebhookInbox?  @relation(fields: [webhookInboxId], references: [id], onDelete: Restrict)
+  resolvedBy   User?          @relation("CaseResolver", fields: [resolvedById], references: [id], onDelete: Restrict)
+
+  @@index([status, createdAt])
+  @@index([intentId])
+}
+
+model LedgerAccount {
+  id       String            @id @default(uuid(7)) @db.Uuid
+  kind     LedgerAccountKind
+  /// "platform", el id del comercio o el nombre del proveedor.
+  ownerKey String
+  currency String            @default("PEN")
+
+  entries LedgerEntry[]
+
+  @@unique([kind, ownerKey, currency])
+}
+
+/// Asiento inmutable: toda la partida doble de un hecho económico. `sourceType+sourceId` evita doble registro.
+model LedgerJournal {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  sourceType  String
+  sourceId    String
+  description String
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  entries LedgerEntry[]
+
+  @@unique([sourceType, sourceId])
+  @@index([createdAt])
+}
+
+model LedgerEntry {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  journalId   String     @db.Uuid
+  accountId   String     @db.Uuid
+  side        LedgerSide
+  amountMinor BigInt
+  createdAt   DateTime   @default(now()) @db.Timestamptz(3)
+
+  journal LedgerJournal @relation(fields: [journalId], references: [id], onDelete: Restrict)
+  account LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([journalId])
+  @@index([accountId, createdAt])
+}
+
+/// Estado del "proveedor" simulado. SOLO DEV/TEST: la API no lo usa con PAYMENT_PROVIDER=mercadopago ni en producción.
+model FakeProviderCharge {
+  id                  String   @id @default(uuid(7)) @db.Uuid
+  externalChargeId    String   @unique
+  idempotencyKey      String   @unique
+  merchantId          String   @db.Uuid
+  amountMinor         BigInt
+  marketplaceFeeMinor BigInt
+  currency            String   @default("PEN")
+  /// CREATED | PENDING | APPROVED | REJECTED
+  state               String   @default("PENDING")
+  refundedMinor       BigInt   @default(0)
+  createdAt           DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// ---------------------------------------------------------------------------------------------------------------
+/// Fase 5: facturación electrónica (dominio fiscal separado), tracking y devoluciones
+/// ---------------------------------------------------------------------------------------------------------------
+
+enum FiscalDocType {
+  FACTURA
+  BOLETA
+  NOTA_CREDITO
+}
+
+enum InvoiceStatus {
+  /// Esperando emisor verificado (o, en una nota de crédito, a que el original tenga numeración).
+  ON_HOLD
+  PENDING
+  /// Numeración asignada; falta la respuesta del proveedor (timeout o procesamiento asíncrono).
+  ISSUING
+  /// Emitido por el proveedor SIMULADO (solo DEV): jamás equivale a aceptación de SUNAT.
+  SIMULATED
+  ACCEPTED
+  OBSERVED
+  REJECTED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  CANCELED
+  RECEIVED
+  REFUNDED
+  CLOSED
+}
+
+/// Conexión del emisor (RUC) con el proveedor fiscal. Los secretos viven fuera de la BD (`secretRef`).
+model FiscalConnection {
+  id                   String           @id @default(uuid(7)) @db.Uuid
+  merchantTaxProfileId String           @db.Uuid
+  provider             String
+  secretRef            String?
+  status               ConnectionStatus @default(CONNECTED)
+  simulated            Boolean          @default(false)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+
+  taxProfile MerchantTaxProfile @relation(fields: [merchantTaxProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantTaxProfileId, provider])
+}
+
+/// Serie y correlativo del EMISOR (nunca compartidos entre RUC). `nextCorrelative` se incrementa atómicamente.
+model InvoiceSeries {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  merchantTaxProfileId String        @db.Uuid
+  documentType         FiscalDocType
+  series               String
+  nextCorrelative      Int           @default(1)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+
+  taxProfile MerchantTaxProfile @relation(fields: [merchantTaxProfileId], references: [id], onDelete: Restrict)
+
+  @@unique([merchantTaxProfileId, documentType, series])
+}
+
+/// Comprobante con SNAPSHOT de emisor, receptor y líneas: no se reconstruye desde datos que luego cambien.
+model Invoice {
+  id                   String        @id @default(uuid(7)) @db.Uuid
+  merchantId           String        @db.Uuid
+  /// Emisor asignado (null mientras está ON_HOLD).
+  merchantTaxProfileId String?       @db.Uuid
+  sellerOrderId        String        @db.Uuid
+  /// Solo notas de crédito: documento que corrigen.
+  relatedInvoiceId     String?       @db.Uuid
+  refundId             String?       @unique @db.Uuid
+  type                 FiscalDocType
+  series               String?
+  number               Int?
+  status               InvoiceStatus @default(ON_HOLD)
+  idempotencyKey       String        @unique
+  issuerRuc            String?
+  issuerLegalName      String?
+  issuerAddress        String?
+  recipientDocType     String
+  recipientDocNumber   String
+  recipientName        String
+  currency             String        @default("PEN")
+  /// Base imponible total, IGV y total (céntimos).
+  subtotalMinor        BigInt
+  taxMinor             BigInt
+  totalMinor           BigInt
+  reasonCode           String?
+  reasonText           String?
+  externalId           String?
+  simulated            Boolean       @default(false)
+  attempts             Int           @default(0)
+  lastError            String?
+  availableAt          DateTime      @default(now()) @db.Timestamptz(3)
+  issuedAt             DateTime?     @db.Timestamptz(3)
+  createdAt            DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime      @updatedAt @db.Timestamptz(3)
+
+  merchant       Merchant            @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  taxProfile     MerchantTaxProfile? @relation(fields: [merchantTaxProfileId], references: [id], onDelete: Restrict)
+  sellerOrder    SellerOrder         @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  relatedInvoice Invoice?            @relation("CreditNotes", fields: [relatedInvoiceId], references: [id], onDelete: Restrict)
+  creditNotes    Invoice[]           @relation("CreditNotes")
+  refund         Refund?             @relation(fields: [refundId], references: [id], onDelete: Restrict)
+  items          InvoiceItem[]
+  assets         InvoiceAsset[]
+  events         FiscalEvent[]
+
+  @@unique([merchantTaxProfileId, type, series, number])
+  @@index([merchantId, createdAt])
+  @@index([status, availableAt])
+  @@index([sellerOrderId])
+}
+
+model InvoiceItem {
+  id               String @id @default(uuid(7)) @db.Uuid
+  invoiceId        String @db.Uuid
+  description      String
+  quantity         Int
+  /// Precio unitario con IGV incluido.
+  unitPriceMinor   BigInt
+  taxableBaseMinor BigInt
+  taxMinor         BigInt
+  totalMinor       BigInt
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId])
+}
+
+/// Archivo del comprobante (XML, PDF, CDR). El contenido se guarda con su huella SHA-256.
+model InvoiceAsset {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  invoiceId   String   @db.Uuid
+  kind        String
+  revision    Int      @default(1)
+  contentType String
+  sha256      String
+  size        Int
+  content     Bytes
+  /// Archivo generado por el proveedor SIMULADO: no es un documento tributario.
+  simulated   Boolean  @default(false)
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@unique([invoiceId, kind, revision])
+}
+
+/// Historial inmutable de lo que respondió el proveedor fiscal (append-only por trigger).
+model FiscalEvent {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  invoiceId String   @db.Uuid
+  status    String
+  code      String?
+  message   String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Restrict)
+
+  @@index([invoiceId, createdAt])
+}
+
+/// Seguimiento manual del despacho (append-only).
+model ShipmentEvent {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  shipmentId String   @db.Uuid
+  status     String
+  message    String?
+  actorId    String?  @db.Uuid
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Restrict)
+  actor    User?    @relation("ShipmentEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([shipmentId, createdAt])
+}
+
+model Return {
+  id            String       @id @default(uuid(7)) @db.Uuid
+  number        Int          @unique @default(autoincrement())
+  sellerOrderId String       @db.Uuid
+  status        ReturnStatus @default(REQUESTED)
+  reason        String
+  note          String?
+  requestedById String       @db.Uuid
+  decidedById   String?      @db.Uuid
+  decisionNote  String?
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime     @updatedAt @db.Timestamptz(3)
+
+  sellerOrder SellerOrder      @relation(fields: [sellerOrderId], references: [id], onDelete: Restrict)
+  requestedBy User             @relation("ReturnRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  decidedBy   User?            @relation("ReturnDecider", fields: [decidedById], references: [id], onDelete: Restrict)
+  items       ReturnItem[]
+  events      ReturnEvent[]
+  evidence    ReturnEvidence[]
+  refunds     Refund[]
+
+  @@index([sellerOrderId])
+  @@index([status, createdAt])
+}
+
+model ReturnItem {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  returnId    String  @db.Uuid
+  orderItemId String  @db.Uuid
+  quantity    Int
+  /// Lo fija el vendedor al recibir: solo si el producto vuelve a estar vendible se repone stock.
+  restock     Boolean @default(false)
+
+  return    Return    @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  orderItem OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Restrict)
+
+  @@unique([returnId, orderItemId])
+}
+
+model ReturnEvent {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  returnId   String        @db.Uuid
+  fromStatus ReturnStatus?
+  toStatus   ReturnStatus
+  actorId    String?       @db.Uuid
+  note       String?
+  createdAt  DateTime      @default(now()) @db.Timestamptz(3)
+
+  return Return @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  actor  User?  @relation("ReturnEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([returnId, createdAt])
+}
+
+enum ReturnEvidenceSide {
+  BUYER
+  SELLER
+}
+
+/// Evidencia de una devolución (fotos/PDF del comprador o del vendedor al recibir). Sin URL pública: se entrega por la
+/// API autorizando por rol. No se borra físicamente: «retirar» solo la oculta (removedAt) y el archivo se conserva.
+model ReturnEvidence {
+  id           String             @id @default(uuid(7)) @db.Uuid
+  returnId     String             @db.Uuid
+  side         ReturnEvidenceSide
+  uploadedById String             @db.Uuid
+  filename     String
+  mime         String
+  sizeBytes    Int
+  sha256       String
+  objectKey    String
+  createdAt    DateTime           @default(now()) @db.Timestamptz(3)
+  removedAt    DateTime?          @db.Timestamptz(3)
+
+  return     Return @relation(fields: [returnId], references: [id], onDelete: Restrict)
+  uploadedBy User   @relation("EvidenceUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@index([returnId, side, removedAt])
+}
+
+/// Invitación a unirse a un comercio. Solo se guarda el hash del token (un solo uso, vence).
+model MerchantInvitation {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  merchantId  String       @db.Uuid
+  email       String
+  role        MerchantRole
+  tokenHash   String       @unique
+  invitedById String       @db.Uuid
+  expiresAt   DateTime     @db.Timestamptz(3)
+  acceptedAt  DateTime?    @db.Timestamptz(3)
+  revokedAt   DateTime?    @db.Timestamptz(3)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  merchant  Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  invitedBy User     @relation("InvitationSender", fields: [invitedById], references: [id], onDelete: Restrict)
+
+  @@index([merchantId, createdAt])
+  @@index([email])
+}
+
+enum DocumentStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+  /// El vendedor lo retiró antes de que se revisara (se conserva el registro).
+  REMOVED
+}
+
+/// Documento de evidencia del comercio (ficha RUC, DNI del representante…). El archivo vive en el almacenamiento de
+/// objetos y SOLO se entrega por la API con autorización; nunca por una URL pública.
+model SellerDocument {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  merchantId   String         @db.Uuid
+  kind         String
+  filename     String
+  mime         String
+  sizeBytes    Int
+  sha256       String
+  objectKey    String
+  status       DocumentStatus @default(PENDING)
+  reviewNote   String?
+  uploadedById String         @db.Uuid
+  reviewedById String?        @db.Uuid
+  reviewedAt   DateTime?      @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+
+  merchant   Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  uploadedBy User     @relation("DocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  reviewedBy User?    @relation("DocumentReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@index([merchantId, status, createdAt])
+}
+
+enum CustomerSource {
+  /// Lo registró el propio negocio.
+  MANUAL
+  /// Escribió desde la tienda pública («Pedir por WhatsApp»).
+  PUBLIC_INQUIRY
+}
+
+/// Cliente de UN comercio (la libreta del negocio). Nunca se borra: se archiva (invariante 11).
+model Customer {
+  id            String         @id @default(uuid(7)) @db.Uuid
+  merchantId    String         @db.Uuid
+  name          String
+  /// Solo dígitos con código de país: identifica al cliente dentro del comercio.
+  phone         String?
+  email         String?
+  notes         String?
+  source        CustomerSource @default(MANUAL)
+  archivedAt    DateTime?      @db.Timestamptz(3)
+  lastContactAt DateTime?      @db.Timestamptz(3)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  merchant  Merchant          @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  inquiries CustomerInquiry[]
+  sales     Sale[]
+
+  @@unique([merchantId, phone])
+  @@index([merchantId, archivedAt, name])
+  @@index([merchantId, lastContactAt])
+}
+
+/// Consulta hecha desde la tienda pública: queda registrada aunque el cliente luego no compre.
+model CustomerInquiry {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  merchantId  String   @db.Uuid
+  customerId  String   @db.Uuid
+  /// Producto consultado (snapshot del nombre: el producto puede cambiar o desaparecer).
+  productId   String?  @db.Uuid
+  productName String?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  merchant Merchant @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+
+  @@index([merchantId, createdAt])
+  @@index([customerId, createdAt])
+}
+
+/// Proveedor de UN comercio. Se archiva, no se borra (invariante 11).
+model Supplier {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  merchantId  String    @db.Uuid
+  name        String
+  /// RUC o documento del proveedor (texto libre acotado; no se valida contra fuentes oficiales).
+  taxId       String?
+  contactName String?
+  phone       String?
+  email       String?
+  address     String?
+  notes       String?
+  archivedAt  DateTime? @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  merchant  Merchant   @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  purchases Purchase[]
+
+  @@unique([merchantId, name])
+  @@index([merchantId, archivedAt, name])
+}
+
+enum PurchaseStatus {
+  /// Mercadería recibida: ya sumó al inventario.
+  RECEIVED
+  /// Anulada: el inventario se corrigió con un movimiento compensatorio.
+  CANCELED
+}
+
+/// Compra a un proveedor: al registrarla RECIBE stock. Se corrige anulando, nunca borrando (invariante 11).
+model Purchase {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  merchantId     String         @db.Uuid
+  supplierId     String?        @db.Uuid
+  /// N.° de factura/guía del proveedor, tal como figura en el documento.
+  reference      String?
+  purchasedOn    DateTime       @db.Date
+  status         PurchaseStatus @default(RECEIVED)
+  currency       String         @default("PEN")
+  /// Suma de cantidad × costo unitario, en unidad mínima.
+  totalMinor     BigInt
+  notes          String?
+  idempotencyKey String?
+  createdById    String         @db.Uuid
+  canceledAt     DateTime?      @db.Timestamptz(3)
+  cancelReason   String?
+  createdAt      DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime       @updatedAt @db.Timestamptz(3)
+
+  merchant  Merchant       @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  supplier  Supplier?      @relation(fields: [supplierId], references: [id], onDelete: Restrict)
+  createdBy User           @relation("PurchaseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items     PurchaseItem[]
+
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, purchasedOn])
+  @@index([supplierId, purchasedOn])
+}
+
+model PurchaseItem {
+  id            String @id @default(uuid(7)) @db.Uuid
+  purchaseId    String @db.Uuid
+  listingId     String @db.Uuid
+  warehouseId   String @db.Uuid
+  quantity      Int
+  /// Costo por unidad (unidad mínima). Snapshot: no cambia si luego cambia el precio de la oferta.
+  unitCostMinor BigInt
+  productName   String
+  sellerSku     String
+
+  purchase  Purchase  @relation(fields: [purchaseId], references: [id], onDelete: Restrict)
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@index([purchaseId])
+  @@index([listingId])
+}
+
+enum SaleStatus {
+  /// Venta registrada: ya descontó del inventario.
+  COMPLETED
+  /// Anulada: el inventario se repuso con un movimiento compensatorio.
+  CANCELED
+}
+
+enum SalePaymentMethod {
+  CASH
+  YAPE
+  PLIN
+  TRANSFER
+  CARD
+  OTHER
+}
+
+/// Venta directa del negocio (mostrador, WhatsApp, redes). NO es un SellerOrder: no hay checkout, pasarela, comisión
+/// ni comprobante fiscal de la plataforma. El medio de pago es solo una etiqueta informativa (ADR 0014).
+model Sale {
+  id             String            @id @default(uuid(7)) @db.Uuid
+  merchantId     String            @db.Uuid
+  /// Correlativo por comercio (1, 2, 3…).
+  number         Int
+  customerId     String?           @db.Uuid
+  soldOn         DateTime          @db.Date
+  status         SaleStatus        @default(COMPLETED)
+  paymentMethod  SalePaymentMethod
+  currency       String            @default("PEN")
+  subtotalMinor  BigInt
+  discountMinor  BigInt            @default(0)
+  totalMinor     BigInt
+  notes          String?
+  idempotencyKey String?
+  createdById    String            @db.Uuid
+  canceledAt     DateTime?         @db.Timestamptz(3)
+  cancelReason   String?
+  createdAt      DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime          @updatedAt @db.Timestamptz(3)
+
+  merchant  Merchant   @relation(fields: [merchantId], references: [id], onDelete: Restrict)
+  customer  Customer?  @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  createdBy User       @relation("SaleCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  items     SaleItem[]
+
+  @@unique([merchantId, number])
+  @@unique([merchantId, idempotencyKey])
+  @@index([merchantId, soldOn])
+  @@index([customerId, soldOn])
+}
+
+model SaleItem {
+  id             String @id @default(uuid(7)) @db.Uuid
+  saleId         String @db.Uuid
+  listingId      String @db.Uuid
+  warehouseId    String @db.Uuid
+  quantity       Int
+  /// Precio por unidad (unidad mínima), el realmente cobrado: puede diferir del precio de la oferta.
+  unitPriceMinor BigInt
+  productName    String
+  variantLabel   String
+  sellerSku      String
+
+  sale      Sale      @relation(fields: [saleId], references: [id], onDelete: Restrict)
+  listing   Listing   @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  warehouse Warehouse @relation(fields: [warehouseId], references: [id], onDelete: Restrict)
+
+  @@index([saleId])
+  @@index([listingId])
+}

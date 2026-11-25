@@ -1,0 +1,29 @@
+{
+  "name": "@marketplace/storefront",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3410",
+    "build": "next build",
+    "start": "next start -p 3410",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "echo \"sin pruebas unitarias en storefront (ver e2e)\""
+  },
+  "dependencies": {
+    "@marketplace/api-client": "workspace:*",
+    "@marketplace/contracts": "workspace:*",
+    "@marketplace/ui": "workspace:*",
+    "next": "16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@marketplace/tsconfig": "workspace:*",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "~6.0.3"
+  }
+}

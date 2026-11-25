@@ -1,0 +1,165 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { createApiClient, type ApiError } from '@marketplace/api-client';
+import type { ProductDto } from '@marketplace/contracts';
+import {
+  Alert,
+  Button,
+  ProductStatusBadge,
+  SelectField,
+  TextField,
+  TextareaField,
+} from '@marketplace/ui';
+import { fieldError, toApiError } from '../lib/client';
+import { MediaManager } from './media-manager';
+import { VariantEditor } from './variant-editor';
+
+/** Edición de la ficha GLOBAL (solo si pertenece al comercio). Editar contenido de una ficha aprobada la re-modera. */
+export function ProductContentEditor({
+  initial,
+  categories,
+  brands,
+}: {
+  initial: ProductDto;
+  categories: { id: string; label: string }[];
+  brands: { id: string; name: string }[];
+}) {
+  const api = createApiClient({ app: 'seller' });
+  const [product, setProduct] = useState(initial);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  async function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const saved = await api.seller.updateProduct(product.id, {
+        name: String(d.get('name') ?? '').trim(),
+        description: String(d.get('description') ?? '').trim(),
+        categoryId: String(d.get('categoryId') ?? ''),
+        brandId: String(d.get('brandId') ?? '') || null,
+        version: product.version,
+      });
+      setProduct(saved);
+      setNotice(
+        saved.status === 'PENDING_REVIEW' && product.status === 'APPROVED'
+          ? 'Cambios guardados. La ficha volvió a moderación y no será visible hasta que se apruebe.'
+          : 'Cambios guardados.',
+      );
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function submit() {
+    setPending(true);
+    setError(null);
+    try {
+      setProduct(await api.seller.submitProduct(product.id));
+      setNotice('Ficha enviada a moderación.');
+    } catch (err) {
+      setError(toApiError(err));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section
+      aria-labelledby="ficha"
+      className="space-y-6 rounded-panel border border-cloud bg-snow p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="ficha" className="text-lg font-semibold">
+          Ficha del producto (global)
+        </h2>
+        <ProductStatusBadge status={product.status} />
+      </div>
+      <p className="text-steel">
+        Esta ficha la ven todos los comercios que ofrecen el mismo artículo. Solo tú puedes
+        editarla.
+        {product.status === 'APPROVED'
+          ? ' Cambiar nombre, descripción, categoría, marca o imágenes la devuelve a moderación.'
+          : ''}
+      </p>
+      {product.status === 'REJECTED' && product.statusReason ? (
+        <Alert tone="err" title="La plataforma rechazó esta ficha">
+          {product.statusReason}
+        </Alert>
+      ) : null}
+      <div aria-live="polite" className="space-y-3">
+        {error ? (
+          <Alert
+            tone="err"
+            title={error.code === 'VERSION_CONFLICT' ? 'Cambios simultáneos' : 'No se pudo guardar'}
+          >
+            {error.message}
+          </Alert>
+        ) : null}
+        {notice ? <Alert tone="ok">{notice}</Alert> : null}
+      </div>
+
+      <form noValidate onSubmit={save} className="space-y-4" key={product.version}>
+        <TextField
+          label="Nombre"
+          name="name"
+          required
+          defaultValue={product.name}
+          maxLength={160}
+          error={fieldError(error, 'name')}
+        />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <SelectField
+            label="Categoría"
+            name="categoryId"
+            required
+            defaultValue={product.category.id}
+          >
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </SelectField>
+          <SelectField label="Marca" name="brandId" defaultValue={product.brand?.id ?? ''}>
+            <option value="">Sin marca</option>
+            {brands.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name}
+              </option>
+            ))}
+          </SelectField>
+        </div>
+        <TextareaField
+          label="Descripción"
+          name="description"
+          required
+          rows={6}
+          defaultValue={product.description}
+          maxLength={5000}
+          error={fieldError(error, 'description')}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button type="submit" loading={pending}>
+            Guardar ficha
+          </Button>
+          {product.status === 'DRAFT' || product.status === 'REJECTED' ? (
+            <Button variant="secondary" onClick={() => void submit()} disabled={pending}>
+              Enviar ficha a moderación
+            </Button>
+          ) : null}
+        </div>
+      </form>
+
+      <VariantEditor product={product} onChange={setProduct} />
+      <MediaManager product={product} onChange={setProduct} />
+    </section>
+  );
+}

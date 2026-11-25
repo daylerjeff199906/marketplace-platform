@@ -1,0 +1,19 @@
+packages:
+  - apps/*
+  - packages/*
+allowBuilds:
+  '@prisma/engines': true
+  prisma: true
+  esbuild: true
+  sharp: true
+  '@nestjs/core': true
+  '@swc/core': true
+  unrs-resolver: true
+  '@scarf/scarf': false
+  msgpackr-extract: false
+minimumReleaseAgeExclude:
+  - prettier@3.10.1
+  - '@nestjs/common@12.5.0'
+  - '@nestjs/core@12.5.0'
+  - '@nestjs/platform-express@12.5.0'
+  - '@nestjs/testing@12.5.0'

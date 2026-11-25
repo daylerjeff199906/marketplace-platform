@@ -1,0 +1,184 @@
+'use client';
+
+import { useRouter } from 'next/navigation';
+import { useState, type FormEvent } from 'react';
+import { ApiError, createApiClient } from '@marketplace/api-client';
+import { formatMinor, parseSolesToMinor, type ListingDto } from '@marketplace/contracts';
+import { Alert, Button, ListingStatusBadge, TextField } from '@marketplace/ui';
+import { fieldError, toApiError } from '../lib/client';
+
+/** Datos comerciales de la oferta (precio, SKU) y sus transiciones. El producto global se edita aparte. */
+export function ListingEditor({
+  listing,
+  canWrite,
+  directPublish = false,
+}: {
+  listing: ListingDto;
+  canWrite: boolean;
+  directPublish?: boolean;
+}) {
+  const router = useRouter();
+  const api = createApiClient({ app: 'seller' });
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<ApiError | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const skuEditable = listing.status === 'DRAFT' || listing.status === 'REJECTED';
+
+  async function run(action: () => Promise<unknown>, success: string) {
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await action();
+      setNotice(success);
+      router.refresh();
+    } catch (e) {
+      setError(toApiError(e));
+    } finally {
+      setPending(false);
+    }
+  }
+
+  function save(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const d = new FormData(e.currentTarget);
+    const price = parseSolesToMinor(String(d.get('price') ?? ''));
+    const sku = String(d.get('sku') ?? '').trim();
+    if (!price) {
+      setError(
+        new ApiError(400, 'VALIDATION_FAILED', 'Usa un importe válido, por ejemplo 59,90.', {
+          fields: { priceMinor: ['Importe no válido'] },
+        }),
+      );
+      return;
+    }
+    const body: { priceMinor?: string; sellerSku?: string; version: number } = {
+      version: listing.version,
+    };
+    if (price !== listing.priceMinor) body.priceMinor = price;
+    if (skuEditable && sku !== listing.sellerSku) body.sellerSku = sku;
+    if (!body.priceMinor && !body.sellerSku) {
+      setNotice('No hay cambios para guardar.');
+      return;
+    }
+    void run(() => api.seller.updateListing(listing.id, body), 'Oferta actualizada.');
+  }
+
+  return (
+    <section
+      aria-labelledby="oferta"
+      className="space-y-4 rounded-panel border border-cloud bg-snow p-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="oferta" className="text-lg font-semibold">
+          Tu oferta
+        </h2>
+        <ListingStatusBadge status={listing.status} />
+      </div>
+
+      {listing.status === 'REJECTED' && listing.statusReason ? (
+        <Alert tone="err" title="La plataforma rechazó esta oferta">
+          {listing.statusReason}
+        </Alert>
+      ) : null}
+      {listing.pausedByAdmin ? (
+        <Alert tone="warn" title="Pausada por la plataforma">
+          {listing.statusReason ?? 'Contacta a soporte para reactivarla.'}
+        </Alert>
+      ) : null}
+      {listing.blockers.length > 0 && listing.status !== 'DRAFT' ? (
+        <Alert tone="info" title="Aún no es visible para compradores">
+          <ul className="list-disc pl-5">
+            {listing.blockers.map((b) => (
+              <li key={b}>{b}</li>
+            ))}
+          </ul>
+        </Alert>
+      ) : null}
+      <div aria-live="polite" className="space-y-3">
+        {error ? (
+          <Alert
+            tone="err"
+            title={error.code === 'VERSION_CONFLICT' ? 'Cambios simultáneos' : 'No se pudo guardar'}
+          >
+            {error.message}
+            {error.code === 'VERSION_CONFLICT'
+              ? ' Recarga la página para ver la versión actual.'
+              : ''}
+          </Alert>
+        ) : null}
+        {notice ? <Alert tone="ok">{notice}</Alert> : null}
+      </div>
+
+      <form noValidate onSubmit={save} className="grid gap-4 sm:grid-cols-2" key={listing.version}>
+        <TextField
+          label="SKU"
+          name="sku"
+          required
+          maxLength={40}
+          defaultValue={listing.sellerSku}
+          disabled={!canWrite || !skuEditable}
+          hint={skuEditable ? undefined : 'El SKU no cambia una vez enviada la oferta.'}
+          error={fieldError(error, 'sellerSku')}
+        />
+        <TextField
+          label="Precio (S/)"
+          name="price"
+          required
+          inputMode="decimal"
+          defaultValue={(Number(listing.priceMinor) / 100).toFixed(2).replace('.', ',')}
+          disabled={!canWrite}
+          hint={`Actual: ${formatMinor(listing.priceMinor)}. Cambiar el precio no altera pedidos ya confirmados.`}
+          error={fieldError(error, 'priceMinor')}
+        />
+        {canWrite ? (
+          <div className="sm:col-span-2">
+            <Button type="submit" loading={pending}>
+              Guardar cambios
+            </Button>
+          </div>
+        ) : null}
+      </form>
+
+      {canWrite ? (
+        <div className="flex flex-wrap gap-2 border-t border-cloud pt-4">
+          {listing.status === 'DRAFT' || listing.status === 'REJECTED' ? (
+            <Button
+              variant="secondary"
+              loading={pending}
+              onClick={() =>
+                void run(
+                  () => api.seller.listingAction(listing.id, 'submit'),
+                  directPublish ? 'Oferta publicada.' : 'Oferta enviada a moderación.',
+                )
+              }
+            >
+              {directPublish ? 'Publicar' : 'Enviar a moderación'}
+            </Button>
+          ) : null}
+          {listing.status === 'ACTIVE' ? (
+            <Button
+              variant="secondary"
+              loading={pending}
+              onClick={() =>
+                void run(() => api.seller.listingAction(listing.id, 'pause'), 'Oferta pausada.')
+              }
+            >
+              Pausar oferta
+            </Button>
+          ) : null}
+          {listing.status === 'PAUSED' && !listing.pausedByAdmin ? (
+            <Button
+              loading={pending}
+              onClick={() =>
+                void run(() => api.seller.listingAction(listing.id, 'resume'), 'Oferta reanudada.')
+              }
+            >
+              Reanudar oferta
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
+}

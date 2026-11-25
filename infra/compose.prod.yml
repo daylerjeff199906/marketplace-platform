@@ -1,0 +1,188 @@
+# Despliegue en un único servidor (VPS) con Docker Compose + Caddy (HTTPS automático).
+# PostgreSQL/Redis/MinIO NO se publican: solo existen en la red interna. Para producción seria se recomienda
+# PostgreSQL gestionado con backups/PITR y S3 real (ver docs/12_DEPLOYMENT.md y docs/runbooks/DEPLOY.md).
+#
+#   docker compose --env-file infra/.env.prod -f infra/compose.prod.yml build
+#   docker compose --env-file infra/.env.prod -f infra/compose.prod.yml run --rm migrate
+#   docker compose --env-file infra/.env.prod -f infra/compose.prod.yml up -d
+name: marketplace-prod
+
+x-app-env: &app-env
+  NODE_ENV: production
+  APP_NAME: ${APP_NAME:-sumatia}
+  DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+  REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?definir TOKEN_ENCRYPTION_KEY}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:?PAYMENT_PROVIDER no puede ser fake en producción}
+  FISCAL_PROVIDER: ${FISCAL_PROVIDER:?FISCAL_PROVIDER no puede ser fake en producción}
+  SALES_MODE: ${SALES_MODE:-catalog}
+  CATALOG_MODERATION: ${CATALOG_MODERATION:-off}
+  SELLER_SIGNUP: ${SELLER_SIGNUP:-open}
+  # Verificación en dos pasos del personal: en producción la API exige «required» (si no, no arranca).
+  ADMIN_MFA: ${ADMIN_MFA:-required}
+  PLATFORM_WHATSAPP: ${PLATFORM_WHATSAPP:-}
+  # Google (solo si OIDC_PROVIDER=google): ID y secreto del cliente OAuth, del secreto del servidor, nunca en git.
+  OIDC_PROVIDER: ${OIDC_PROVIDER:-none}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  # Mercado Pago (solo si PAYMENT_PROVIDER=mercadopago): credenciales del secreto del servidor, nunca en git.
+  MP_CLIENT_ID: ${MP_CLIENT_ID:-}
+  MP_CLIENT_SECRET: ${MP_CLIENT_SECRET:-}
+  MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+  STOREFRONT_URL: https://${STOREFRONT_DOMAIN}
+  SELLER_URL: https://${SELLER_DOMAIN}
+  ADMIN_URL: https://${ADMIN_DOMAIN}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    restart: unless-stopped
+    ports: ['80:80', '443:443']
+    environment:
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      STOREFRONT_DOMAIN: ${STOREFRONT_DOMAIN:?}
+      SELLER_DOMAIN: ${SELLER_DOMAIN:?}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?}
+      API_DOMAIN: ${API_DOMAIN:?}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [storefront, seller, admin, api]
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?}
+      POSTGRES_USER: ${POSTGRES_USER:?}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:?}']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a $${REDIS_PASSWORD} ping | grep PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+  # Job de release: ejecutar manualmente UNA vez por despliegue (profile "release").
+  migrate:
+    profiles: ['release']
+    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    image: marketplace/migrate:${IMAGE_TAG:-local}
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Arranque de una base nueva: super administrador + categorías iniciales (idempotente). Uso:
+  #   BOOTSTRAP_ADMIN_EMAIL=admin@dominio docker compose --env-file infra/.env.prod -f infra/compose.prod.yml --profile release run --rm bootstrap
+  # (alternativa: restaurar el respaldo inicial, ver docs/runbooks/ARRANQUE_INICIAL.md)
+  # Sin BOOTSTRAP_ADMIN_PASSWORD se genera una contraseña aleatoria y se imprime UNA vez en la terminal.
+  bootstrap:
+    profiles: ['release']
+    image: marketplace/migrate:${IMAGE_TAG:-local}
+    command: ['node_modules/.bin/tsx', 'src/bootstrap.ts']
+    environment:
+      NODE_ENV: production
+      APP_NAME: ${APP_NAME:-sumatia}
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Super administrador}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    build: { context: .., dockerfile: infra/docker/api.Dockerfile }
+    image: marketplace/api:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      API_PORT: 4410
+      API_BASE_URL: https://${API_DOMAIN}
+      SWAGGER_ENABLED: 'false'
+      TRUST_PROXY_HOPS: 1
+      # Almacenamiento de imágenes: S3 real (o compatible) con el bucket YA creado; la API no lo crea en producción.
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_BUCKET: ${S3_BUCKET:?definir S3_BUCKET}
+      S3_REGION: ${S3_REGION:-us-east-1}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?definir S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?definir S3_SECRET_KEY}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: { context: .., dockerfile: infra/docker/worker.Dockerfile }
+    image: marketplace/worker:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-smtp}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      RESEND_FROM_NAME: ${RESEND_FROM_NAME:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:?}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  storefront:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        {
+          APP: storefront,
+          NEXT_PUBLIC_SELLER_URL: 'https://${SELLER_DOMAIN}',
+          NEXT_PUBLIC_STOREFRONT_URL: 'https://${STOREFRONT_DOMAIN}',
+        }
+    image: marketplace/storefront:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment: { API_INTERNAL_URL: 'http://api:4410' }
+    depends_on: [api]
+
+  seller:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args: { APP: seller, NEXT_PUBLIC_STOREFRONT_URL: 'https://${STOREFRONT_DOMAIN}' }
+    image: marketplace/seller:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment: { API_INTERNAL_URL: 'http://api:4410' }
+    depends_on: [api]
+
+  admin:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args: { APP: admin }
+    image: marketplace/admin:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment: { API_INTERNAL_URL: 'http://api:4410' }
+    depends_on: [api]
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,13 @@
+**/node_modules
+**/.next
+**/dist
+**/.turbo
+.git
+.env
+.env.*
+!.env.example
+packages/database/src/generated
+**/*.tsbuildinfo
+coverage
+docs
+prompts

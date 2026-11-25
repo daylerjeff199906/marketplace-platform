@@ -1,0 +1,62 @@
+# Infraestructura LOCAL de desarrollo (PostgreSQL, Redis, MinIO, Mailpit). NO contiene API ni frontends.
+# Uso: docker compose --env-file .env -f infra/compose.dev.yml up -d
+# Los puertos del host son configurables para no chocar con otros proyectos locales.
+name: marketplace
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketplace_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-marketplace_dev}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-marketplace_dev_only}
+    ports:
+      - '127.0.0.1:${POSTGRES_HOST_PORT:-5442}:5432'
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    ports:
+      - '127.0.0.1:${REDIS_HOST_PORT:-6390}:6379'
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  minio:
+    # Fijado por digest: MinIO ya no publica etiquetas versionadas estables en registros públicos.
+    image: minio/minio@sha256:14cea493d9a34af32f524e538b8346cf79f3321eff8e708c1e2960462bd8936e
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minio_dev}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minio_dev_only}
+    ports:
+      - '127.0.0.1:${MINIO_API_HOST_PORT:-9100}:9000'
+      - '127.0.0.1:${MINIO_CONSOLE_HOST_PORT:-9101}:9001'
+    volumes:
+      - minio_data:/data
+
+  mailpit:
+    # Bandeja SMTP de desarrollo: los correos del worker se leen en http://127.0.0.1:8125
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${MAILPIT_SMTP_HOST_PORT:-1125}:1025'
+      - '127.0.0.1:${MAILPIT_UI_HOST_PORT:-8125}:8025'
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:

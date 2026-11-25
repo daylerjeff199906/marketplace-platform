@@ -1,0 +1,15 @@
+{
+  "name": "sumatia.",
+  "concept": "01",
+  "colors": {
+    "obsidian": "#09090B",
+    "graphite": "#27272A",
+    "paper": "#F4F4F5",
+    "snow": "#FFFFFF",
+    "cloud": "#ECECEE",
+    "ember": "#FF5A00"
+  },
+  "fontFallback": "Inter Display Bold",
+  "logo": "sumatia-logo-principal.svg",
+  "icon": "sumatia-isotipo-naranja.svg"
+}

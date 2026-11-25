@@ -1,0 +1,40 @@
+# Proxy inverso con TLS automático (Let's Encrypt). Variables definidas en infra/.env.prod (ver compose.prod.yml).
+{
+	email {$ACME_EMAIL}
+}
+
+(security) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}
+
+{$STOREFRONT_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy storefront:3000
+}
+
+{$SELLER_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy seller:3000
+}
+
+{$ADMIN_DOMAIN} {
+	import security
+	encode zstd gzip
+	reverse_proxy admin:3000
+}
+
+# La API NO se publica completa: los frontends la consumen por red interna.
+# Solo callbacks de terceros (webhooks de pago/fiscales y OAuth) llegan desde Internet.
+{$API_DOMAIN} {
+	import security
+	@callbacks path /api/v1/webhooks/* /api/v1/oauth/*
+	reverse_proxy @callbacks api:4410
+	respond "Not found" 404
+}

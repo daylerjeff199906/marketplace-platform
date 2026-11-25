@@ -1,0 +1,154 @@
+import clsx from 'clsx';
+import type { ButtonHTMLAttributes, HTMLAttributes, ReactNode } from 'react';
+
+export const cx = clsx;
+
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Size = 'md' | 'sm';
+
+/** Clases de botón reutilizables también para enlaces (<a>/<Link>). Sin sombras; radio 14px. */
+export function buttonClasses(
+  variant: Variant = 'primary',
+  size: Size = 'md',
+  extra?: string,
+): string {
+  return clsx(
+    'inline-flex min-h-11 items-center justify-center gap-2 rounded-button border text-[15px] font-medium transition-colors duration-150',
+    'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
+    size === 'md' ? 'px-4 py-3' : 'min-h-9 px-3 py-2 text-sm',
+    variant === 'primary' && 'border-obsidian bg-obsidian text-snow hover:bg-graphite',
+    variant === 'secondary' && 'border-cloud bg-snow text-obsidian hover:bg-paper',
+    variant === 'ghost' && 'border-transparent bg-transparent text-iron hover:bg-paper',
+    variant === 'danger' && 'border-err-fg bg-snow text-err-fg hover:bg-err-bg',
+    extra,
+  );
+}
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: Variant;
+  size?: Size;
+  loading?: boolean;
+}
+
+export function Button({
+  variant,
+  size,
+  loading,
+  className,
+  children,
+  disabled,
+  type = 'button',
+  ...rest
+}: ButtonProps) {
+  return (
+    <button
+      type={type}
+      className={buttonClasses(variant, size, className)}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      {...rest}
+    >
+      {loading ? <Spinner /> : null}
+      {children}
+    </button>
+  );
+}
+
+export function Spinner({ className }: { className?: string }) {
+  return (
+    <svg
+      className={clsx('size-4 animate-spin', className)}
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="3" opacity="0.25" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+interface CardProps extends HTMLAttributes<HTMLDivElement> {
+  /** 'editorial' = radio 36px (tienda); 'panel' = 20px (admin/seller). */
+  radius?: 'editorial' | 'panel';
+  padded?: boolean;
+}
+
+export function Card({ radius = 'panel', padded = true, className, ...rest }: CardProps) {
+  return (
+    <div
+      className={clsx(
+        'border border-cloud bg-snow',
+        radius === 'editorial' ? 'rounded-card' : 'rounded-panel',
+        padded && (radius === 'editorial' ? 'p-8' : 'p-5'),
+        className,
+      )}
+      {...rest}
+    />
+  );
+}
+
+export function PageHeader({
+  title,
+  description,
+  actions,
+  breadcrumb,
+}: {
+  title: string;
+  description?: string;
+  actions?: ReactNode;
+  breadcrumb?: { label: string; href?: string }[];
+}) {
+  return (
+    <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0">
+        {breadcrumb?.length ? (
+          <nav aria-label="Migas de pan" className="mb-1 text-[13px] text-fog">
+            <ol className="flex flex-wrap items-center gap-1">
+              {breadcrumb.map((b, i) => (
+                <li key={`${b.label}-${i}`} className="flex items-center gap-1">
+                  {i > 0 ? <span aria-hidden="true">/</span> : null}
+                  {b.href ? (
+                    <a href={b.href} className="hover:text-obsidian hover:underline">
+                      {b.label}
+                    </a>
+                  ) : (
+                    <span aria-current="page">{b.label}</span>
+                  )}
+                </li>
+              ))}
+            </ol>
+          </nav>
+        ) : null}
+        <h1 className="text-[28px] font-semibold leading-tight text-obsidian">{title}</h1>
+        {description ? <p className="mt-1 max-w-2xl text-steel">{description}</p> : null}
+      </div>
+      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+    </header>
+  );
+}
+
+export function MetricCard({
+  label,
+  value,
+  hint,
+  pending,
+}: {
+  label: string;
+  value?: ReactNode;
+  hint?: string;
+  /** El módulo que alimenta la métrica aún no existe: se declara, no se inventa un número. */
+  pending?: boolean;
+}) {
+  return (
+    <Card>
+      <p className="text-[13px] text-fog">{label}</p>
+      {pending ? (
+        <p className="mt-2 text-base font-medium text-fog">Sin datos (módulo pendiente)</p>
+      ) : (
+        <p className="mt-1 text-[28px] font-semibold leading-tight tabular-nums">{value}</p>
+      )}
+      {hint ? <p className="mt-1 text-[13px] text-fog">{hint}</p> : null}
+    </Card>
+  );
+}

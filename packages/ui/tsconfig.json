@@ -1,0 +1,5 @@
+{
+  "extends": "@marketplace/tsconfig/nextjs.json",
+  "compilerOptions": { "types": ["node", "react", "react-dom"] },
+  "include": ["src"]
+}

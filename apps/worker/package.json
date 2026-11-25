@@ -1,0 +1,35 @@
+{
+  "name": "@marketplace/worker",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "dotenv -e ../../.env -- tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.test.json --noEmit",
+    "test": "vitest run",
+    "test:integration": "dotenv -e ../../.env -- vitest run --config vitest.config.integration.ts"
+  },
+  "dependencies": {
+    "@marketplace/contracts": "workspace:*",
+    "@marketplace/core": "workspace:*",
+    "@marketplace/database": "workspace:*",
+    "bullmq": "^5.58.0",
+    "nodemailer": "^7.0.0"
+  },
+  "devDependencies": {
+    "@marketplace/tsconfig": "workspace:*",
+    "@types/node": "^24.0.0",
+    "@types/nodemailer": "^7.0.0",
+    "@types/pg": "^8.15.5",
+    "dotenv-cli": "^11.1.0",
+    "pg": "^8.16.3",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.12"
+  },
+  "files": [
+    "dist"
+  ]
+}

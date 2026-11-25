@@ -1,0 +1,5 @@
+{
+  "extends": "@marketplace/tsconfig/base.json",
+  "compilerOptions": { "noEmit": true, "rootDir": ".", "types": ["node"] },
+  "include": ["src", "test"]
+}

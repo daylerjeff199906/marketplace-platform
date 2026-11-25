@@ -1,0 +1,38 @@
+{
+  "name": "marketplace",
+  "private": true,
+  "packageManager": "pnpm@11.11.0",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "cross-env pnpm_config_manage_package_manager_versions=false pnpm -r --parallel run dev",
+    "build": "cross-env pnpm_config_manage_package_manager_versions=false pnpm -r --workspace-concurrency=2 run build",
+    "lint": "oxlint",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "cross-env pnpm_config_manage_package_manager_versions=false pnpm -r run typecheck",
+    "test": "cross-env pnpm_config_manage_package_manager_versions=false pnpm -r run test",
+    "test:integration": "cross-env pnpm_config_manage_package_manager_versions=false pnpm -r --workspace-concurrency=1 run test:integration",
+    "db:generate": "pnpm --filter @marketplace/database db:generate",
+    "db:migrate:dev": "pnpm --filter @marketplace/database db:migrate:dev",
+    "db:migrate:deploy": "pnpm --filter @marketplace/database db:migrate:deploy",
+    "db:seed:dev": "pnpm --filter @marketplace/database db:seed:dev",
+    "infra:up": "docker compose --env-file .env -f infra/compose.dev.yml up -d",
+    "infra:down": "docker compose --env-file .env -f infra/compose.dev.yml down",
+    "stack:up": "docker compose --env-file .env -f infra/compose.local.yml up -d --build",
+    "stack:migrate": "docker compose --env-file .env -f infra/compose.local.yml run --rm migrate",
+    "stack:seed": "docker compose --env-file .env -f infra/compose.local.yml run --rm seed",
+    "stack:down": "docker compose --env-file .env -f infra/compose.local.yml down",
+    "build:libs": "cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/contracts run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/validators run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/core run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/database run build",
+    "turbo:build": "cross-env pnpm_config_manage_package_manager_versions=false turbo run build --ui=stream",
+    "turbo:test": "cross-env pnpm_config_manage_package_manager_versions=false turbo run test --ui=stream"
+  },
+  "devDependencies": {
+    "cross-env": "^10.1.0",
+    "oxlint": "^1.93.0",
+    "prettier": "^3.10.1",
+    "turbo": "^2.11.11",
+    "typescript": "~6.0.3"
+  }
+}

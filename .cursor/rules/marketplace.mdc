@@ -1,0 +1,6 @@
+---
+description: Reglas globales del marketplace híbrido Perú
+alwaysApply: true
+---
+
+Lee `AGENTS.md` antes de cualquier edición y los documentos relevantes de `docs/`. Aplica estrictamente las reglas de negocio multivendedor, los invariantes de dinero/inventario/facturación y el design system. Haz vertical slices funcionales, prueba, y no simules éxitos de pago ni de SUNAT. Para iniciar el proyecto sigue `MASTER_PROMPT.md`.
