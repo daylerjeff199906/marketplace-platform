@@ -2,9 +2,12 @@
 # Frontends Next.js (storefront | seller | admin) con output standalone.
 #   docker build -f infra/docker/frontend.Dockerfile --build-arg APP=storefront -t marketplace/storefront .
 ARG NODE_VERSION=22.23.1
+ARG PNPM_VERSION=11.11.0
 
 FROM node:${NODE_VERSION}-alpine AS base
-RUN corepack enable
+ARG PNPM_VERSION
+# Corepack fija la versión de pnpm declarada en package.json (evita desajustes de lockfile).
+RUN corepack enable && corepack install --global pnpm@${PNPM_VERSION}
 WORKDIR /repo
 
 FROM base AS build

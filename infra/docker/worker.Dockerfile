@@ -1,9 +1,12 @@
 # syntax=docker/dockerfile:1.7
 # Worker BullMQ: mismo repositorio/versión que la API, proceso distinto y sin puertos públicos.
 ARG NODE_VERSION=22.23.1
+ARG PNPM_VERSION=11.11.0
 
 FROM node:${NODE_VERSION}-alpine AS base
-RUN corepack enable
+ARG PNPM_VERSION
+# Corepack fija la versión de pnpm declarada en package.json (evita desajustes de lockfile).
+RUN corepack enable && corepack install --global pnpm@${PNPM_VERSION}
 WORKDIR /repo
 
 FROM base AS build

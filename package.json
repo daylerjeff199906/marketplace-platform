@@ -24,6 +24,11 @@
     "stack:migrate": "docker compose --env-file .env -f infra/compose.local.yml run --rm migrate",
     "stack:seed": "docker compose --env-file .env -f infra/compose.local.yml run --rm seed",
     "stack:down": "docker compose --env-file .env -f infra/compose.local.yml down",
+    "dokploy:build": "docker compose --env-file infra/.env.dokploy -f infra/compose.dokploy.yml build",
+    "dokploy:up": "docker compose --env-file infra/.env.dokploy -f infra/compose.dokploy.yml up -d",
+    "dokploy:down": "docker compose --env-file infra/.env.dokploy -f infra/compose.dokploy.yml down",
+    "dokploy:migrate": "docker compose --env-file infra/.env.dokploy -f infra/compose.dokploy.yml --profile release run --rm migrate",
+    "dokploy:bootstrap": "docker compose --env-file infra/.env.dokploy -f infra/compose.dokploy.yml --profile release run --rm bootstrap",
     "build:libs": "cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/contracts run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/validators run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/core run build && cross-env pnpm_config_manage_package_manager_versions=false pnpm --filter @marketplace/database run build",
     "turbo:build": "cross-env pnpm_config_manage_package_manager_versions=false turbo run build --ui=stream",
     "turbo:test": "cross-env pnpm_config_manage_package_manager_versions=false turbo run test --ui=stream"

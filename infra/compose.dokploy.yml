@@ -1,0 +1,278 @@
+# Stack de PRODUCCIÓN para Dokploy (Traefik como proxy inverso, sin nginx/Caddy).
+#
+# En Dokploy:
+#   - Compose Path: ./infra/compose.dokploy.yml
+#   - Pestaña "Domains": VACÍA (las rutas se declaran aquí con labels de Traefik).
+#   - Variables: pega el .env en "Environment".
+#   - migrate y bootstrap corren solos en cada despliegue (idempotentes); api/worker esperan a migrate.
+# PostgreSQL, Redis y MinIO quedan solo en la red interna (nunca en dokploy-network).
+
+name: ${COMPOSE_PROJECT_NAME:-marketplace-dokploy}
+
+x-db-url: &db-url postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
+
+x-app-env: &app-env
+  NODE_ENV: production
+  APP_NAME: ${APP_NAME:-sumatia}
+  DATABASE_URL: *db-url
+  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD}@redis:6379
+  TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?definir TOKEN_ENCRYPTION_KEY (32 bytes base64)}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
+  FISCAL_PROVIDER: ${FISCAL_PROVIDER:-none}
+  SALES_MODE: ${SALES_MODE:-catalog}
+  CATALOG_MODERATION: ${CATALOG_MODERATION:-off}
+  SELLER_SIGNUP: ${SELLER_SIGNUP:-open}
+  ADMIN_MFA: ${ADMIN_MFA:-required}
+  PLATFORM_WHATSAPP: ${PLATFORM_WHATSAPP:-}
+  OIDC_PROVIDER: ${OIDC_PROVIDER:-none}
+  GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+  GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+  MP_CLIENT_ID: ${MP_CLIENT_ID:-}
+  MP_CLIENT_SECRET: ${MP_CLIENT_SECRET:-}
+  MP_WEBHOOK_SECRET: ${MP_WEBHOOK_SECRET:-}
+  STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
+  SELLER_URL: https://${SELLER_DOMAIN:?definir SELLER_DOMAIN}
+  ADMIN_URL: https://${ADMIN_DOMAIN:?definir ADMIN_DOMAIN}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+
+# Por defecto MinIO interno: la API sirve los archivos, MinIO no se publica.
+# Para S3 externo (AWS/R2/Wasabi) cambia S3_ENDPOINT, S3_BUCKET y credenciales.
+x-s3-env: &s3-env
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+  S3_BUCKET: ${S3_BUCKET:-marketplace}
+  S3_REGION: ${S3_REGION:-us-east-1}
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?definir S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?definir S3_SECRET_KEY}
+  S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-true}
+  S3_AUTO_CREATE_BUCKET: ${S3_AUTO_CREATE_BUCKET:-true}
+
+services:
+  # --- Infraestructura interna ---
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-marketplace}
+      POSTGRES_USER: ${POSTGRES_USER:-marketplace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command:
+      [
+        'redis-server',
+        '--appendonly',
+        'yes',
+        '--requirepass',
+        '${REDIS_PASSWORD:?definir REDIS_PASSWORD}',
+      ]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?definir REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli -a $${REDIS_PASSWORD} ping | grep PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  minio:
+    image: minio/minio:latest
+    restart: unless-stopped
+    command: ['server', '/data']
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:?definir S3_ACCESS_KEY}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:?definir S3_SECRET_KEY}
+    volumes:
+      - minio_data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # --- Jobs de arranque (terminan y no se reinician) ---
+  migrate:
+    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    image: marketplace/migrate:${IMAGE_TAG:-local}
+    restart: 'no'
+    environment:
+      DATABASE_URL: *db-url
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Super admin + categorías iniciales. Idempotente: si el correo ya existe no hace nada.
+  bootstrap:
+    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    image: marketplace/migrate:${IMAGE_TAG:-local}
+    restart: 'no'
+    command: ['node_modules/.bin/tsx', 'src/bootstrap.ts']
+    environment:
+      NODE_ENV: production
+      APP_NAME: ${APP_NAME:-sumatia}
+      DATABASE_URL: *db-url
+      BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?definir BOOTSTRAP_ADMIN_EMAIL}
+      BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Super administrador}
+      BOOTSTRAP_ADMIN_PASSWORD: ${BOOTSTRAP_ADMIN_PASSWORD:?definir BOOTSTRAP_ADMIN_PASSWORD (min 12)}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # --- API NestJS ---
+  api:
+    build: { context: .., dockerfile: infra/docker/api.Dockerfile }
+    image: marketplace/api:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: [*app-env, *s3-env]
+      API_PORT: 4410
+      API_BASE_URL: https://${API_DOMAIN:?definir API_DOMAIN}
+      SWAGGER_ENABLED: 'false'
+      COOKIE_SECURE: 'true'
+      TRUST_PROXY_HOPS: 1
+    expose:
+      - '4410'
+    networks:
+      - default
+      - dokploy-network
+    # Los frontends consumen la API por red interna; desde Internet solo webhooks y OAuth.
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - 'traefik.http.routers.marketplace-api.rule=Host(`${API_DOMAIN}`) && (PathPrefix(`/api/v1/webhooks`) || PathPrefix(`/api/v1/auth/google`))'
+      - traefik.http.routers.marketplace-api.entrypoints=websecure
+      - traefik.http.routers.marketplace-api.tls.certresolver=letsencrypt
+      - traefik.http.routers.marketplace-api.service=marketplace-api
+      - traefik.http.services.marketplace-api.loadbalancer.server.port=4410
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      minio: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # --- Worker BullMQ (sin tráfico público) ---
+  worker:
+    build: { context: .., dockerfile: infra/docker/worker.Dockerfile }
+    image: marketplace/worker:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-resend}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      RESEND_FROM_EMAIL: ${RESEND_FROM_EMAIL:-}
+      RESEND_FROM_NAME: ${RESEND_FROM_NAME:-}
+      SMTP_HOST: ${SMTP_HOST:-127.0.0.1}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-sumatia <no-reply@marketplace.test>}
+      OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-2000}
+      OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-25}
+      OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-8}
+      WORKER_HEALTH_PORT: 4411
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+
+  # --- Frontends Next.js (standalone) ---
+  storefront:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        APP: storefront
+        API_INTERNAL_URL: http://api:4410
+        NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
+        NEXT_PUBLIC_SELLER_URL: https://${SELLER_DOMAIN:?definir SELLER_DOMAIN}
+    image: marketplace/storefront:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4410
+    expose:
+      - '3000'
+    networks:
+      - default
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - 'traefik.http.routers.marketplace-storefront.rule=Host(`${STOREFRONT_DOMAIN}`)'
+      - traefik.http.routers.marketplace-storefront.entrypoints=websecure
+      - traefik.http.routers.marketplace-storefront.tls.certresolver=letsencrypt
+      - traefik.http.routers.marketplace-storefront.service=marketplace-storefront
+      - traefik.http.services.marketplace-storefront.loadbalancer.server.port=3000
+    depends_on:
+      - api
+
+  seller:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        APP: seller
+        API_INTERNAL_URL: http://api:4410
+        NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
+    image: marketplace/seller:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4410
+    expose:
+      - '3000'
+    networks:
+      - default
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - 'traefik.http.routers.marketplace-seller.rule=Host(`${SELLER_DOMAIN}`)'
+      - traefik.http.routers.marketplace-seller.entrypoints=websecure
+      - traefik.http.routers.marketplace-seller.tls.certresolver=letsencrypt
+      - traefik.http.routers.marketplace-seller.service=marketplace-seller
+      - traefik.http.services.marketplace-seller.loadbalancer.server.port=3000
+    depends_on:
+      - api
+
+  admin:
+    build:
+      context: ..
+      dockerfile: infra/docker/frontend.Dockerfile
+      args:
+        APP: admin
+        API_INTERNAL_URL: http://api:4410
+    image: marketplace/admin:${IMAGE_TAG:-local}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:4410
+    expose:
+      - '3000'
+    networks:
+      - default
+      - dokploy-network
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - 'traefik.http.routers.marketplace-admin.rule=Host(`${ADMIN_DOMAIN}`)'
+      - traefik.http.routers.marketplace-admin.entrypoints=websecure
+      - traefik.http.routers.marketplace-admin.tls.certresolver=letsencrypt
+      - traefik.http.routers.marketplace-admin.service=marketplace-admin
+      - traefik.http.services.marketplace-admin.loadbalancer.server.port=3000
+    depends_on:
+      - api
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+
+networks:
+  # Red que crea Dokploy y comparte con su Traefik.
+  dokploy-network:
+    external: true

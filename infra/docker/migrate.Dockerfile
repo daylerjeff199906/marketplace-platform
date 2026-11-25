@@ -2,9 +2,12 @@
 # Job de release: aplica SOLO migraciones versionadas (prisma migrate deploy). Nunca seeds, nunca `db push`.
 # Se ejecuta una vez por despliegue, no por réplica de API (evita carreras).
 ARG NODE_VERSION=22.23.1
+ARG PNPM_VERSION=11.11.0
 
 FROM node:${NODE_VERSION}-alpine AS base
-RUN corepack enable
+ARG PNPM_VERSION
+# Corepack fija la versión de pnpm declarada en package.json (evita desajustes de lockfile).
+RUN corepack enable && corepack install --global pnpm@${PNPM_VERSION}
 WORKDIR /repo
 
 FROM base AS build

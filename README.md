@@ -16,7 +16,7 @@ Reglas del repositorio: [`AGENTS.md`](AGENTS.md) · Especificaciones: [`docs/`](
 | API | `apps/api` | 4410 | REST `/api/v1`, Swagger en `/docs`, `/health/live`, `/health/ready` (PostgreSQL, Redis y S3) |
 | Worker | `apps/worker` | 4411 (interno) | BullMQ + outbox transaccional → correos (SMTP), incl. resultado de moderación de fichas y ofertas |
 | Paquetes | `packages/*` | — | `contracts`, `validators`, `core`, `database` (Prisma), `ui`, `api-client`, `tsconfig` |
-| Infra | `infra/` | — | `compose.dev.yml`, `compose.prod.yml`, Dockerfiles, Caddy, backup/restore |
+| Infra | `infra/` | — | `compose.dev.yml`, `compose.local.yml`, `compose.prod.yml`, `compose.dokploy.yml`, Dockerfiles, Caddy, backup/restore |
 
 Los puertos 3000/4000/5432/6379/9000 del kit original suelen estar ocupados en máquinas de desarrollo; esta versión usa **3410–3412, 4410, 5442, 6390, 9100/9101, 1125/8125** (configurables en `.env`).
 
@@ -145,6 +145,9 @@ Tienda http://127.0.0.1:3410 · Vendedor :3411 · Admin :3412 · API/Swagger :44
 
 ## Despliegue
 
-`infra/compose.prod.yml` (Caddy + HTTPS automático), Dockerfiles multi-stage sin root, CI en `.github/workflows/ci.yml`, runbooks en `docs/runbooks/`. **No hay producción lista:** faltan verificar el proveedor de pagos real en sandbox, un PSE autorizado, liquidaciones, MFA y revisión legal (ver el documento de estado).
+- **Dokploy (recomendado):** `infra/compose.dokploy.yml` usa el Traefik que ya trae Dokploy (sin Caddy/nginx), la red externa `dokploy-network` y labels de Traefik. Compose Path `./infra/compose.dokploy.yml`, pestaña *Domains* vacía y variables de `infra/.env.dokploy.example`. Guía: [`docs/runbooks/DOKPLOY.md`](docs/runbooks/DOKPLOY.md).
+- **VPS con Docker Compose:** `infra/compose.prod.yml` (Caddy + HTTPS automático).
+
+Dockerfiles multi-stage sin root, CI en `.github/workflows/ci.yml`, runbooks en `docs/runbooks/`. **No hay producción lista:** faltan verificar el proveedor de pagos real en sandbox, un PSE autorizado, liquidaciones, MFA y revisión legal (ver el documento de estado).
 
 _El estilo visual adapta `docs/REFERENCIA_AWESOMIC_ORIGINAL.txt` (tokens zinc + acento `#ff5a00`); la tipografía es DM Sans (OFL). No se incluye Cosmica._
