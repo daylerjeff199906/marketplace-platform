@@ -13,7 +13,7 @@ export default async function CartPage() {
     cart = await (await serverApi()).buyer.cart();
   } catch {
     return (
-      <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+      <div className="mx-auto max-w-9xl px-4 py-10 sm:px-6">
         <Alert tone="err" title="No pudimos cargar tu carrito">
           Intenta recargar la página en unos minutos.
         </Alert>
@@ -21,7 +21,7 @@ export default async function CartPage() {
     );
   }
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-9xl px-4 py-10 sm:px-6">
       <h1 className="mb-6 text-[32px] font-semibold leading-tight">Carrito</h1>
       <CartView cart={cart} />
     </div>

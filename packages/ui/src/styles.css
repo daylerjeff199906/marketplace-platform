@@ -36,6 +36,10 @@
   --radius-pill: 10000px;
 
   --breakpoint-xs: 22.5rem;
+
+  /* Anchos de contenedor más allá de max-w-7xl (80rem): la tienda usa max-w-9xl. */
+  --container-8xl: 88rem;
+  --container-9xl: 96rem;
 }
 
 :root {

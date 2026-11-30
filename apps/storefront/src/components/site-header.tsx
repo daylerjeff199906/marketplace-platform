@@ -58,7 +58,7 @@ export function SiteHeader({
   const top = categories.filter((c) => (c.visibleProducts ?? 0) > 0).slice(0, 7);
   return (
     <header className="sticky top-0 z-30 border-b border-cloud bg-snow">
-      <div className="mx-auto flex max-w-[1320px] items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
+      <div className="mx-auto flex max-w-9xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
         <Link href="/" className="shrink-0" aria-label={`${appName}, ir al inicio`}>
           <BrandLogo name={appName} className="h-8 sm:h-9" priority />
         </Link>
@@ -135,7 +135,7 @@ export function SiteHeader({
 
       {/* Barra de departamentos */}
       <div className="border-t border-cloud bg-snow">
-        <div className="mx-auto flex max-w-[1320px] items-center gap-1 px-4 text-[14px] sm:px-6">
+        <div className="mx-auto flex max-w-9xl items-center gap-1 px-4 text-[14px] sm:px-6">
           <details className="group relative shrink-0">
             <summary className="flex cursor-pointer list-none items-center gap-2 rounded-button px-3 py-2.5 font-medium text-obsidian hover:bg-paper [&::-webkit-details-marker]:hidden">
               <svg

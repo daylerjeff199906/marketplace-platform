@@ -47,7 +47,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         />
         <main id="contenido">{children}</main>
         <footer className="mt-24 border-t border-cloud bg-snow">
-          <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-4 py-8 text-[13px] text-fog sm:px-6">
+          <div className="mx-auto flex max-w-9xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-[13px] text-fog sm:px-6">
             <p>
               © {new Date().getFullYear()} {config?.appName ?? 'sumatia'} · Precios en soles (PEN)
             </p>

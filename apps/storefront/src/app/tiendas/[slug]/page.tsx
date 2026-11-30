@@ -39,7 +39,7 @@ export default async function MerchantPage({ params, searchParams }: Props) {
     ? null
     : await (await serverApi()).public.merchantShipping(slug).catch(() => null);
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-12 sm:px-6">
+    <div className="mx-auto max-w-9xl px-4 py-12 sm:px-6">
       <div className="flex flex-col gap-5 rounded-card border border-cloud bg-snow p-6 sm:flex-row sm:items-center sm:p-8">
         <MerchantLogo
           name={merchant.name}

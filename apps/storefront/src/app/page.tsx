@@ -44,7 +44,7 @@ function ProductRow({
   return (
     <section
       id={id}
-      className="mx-auto mt-12 max-w-[1320px] px-4 sm:px-6"
+      className="mx-auto mt-12 max-w-9xl px-4 sm:px-6"
       aria-labelledby={`${id ?? title}-t`}
     >
       <div className="flex flex-wrap items-baseline justify-between gap-3">
@@ -215,7 +215,7 @@ export default async function HomePage() {
   return (
     <>
       {/* Primera pantalla: productos, no un anuncio. */}
-      <section className="mx-auto grid max-w-[1320px] gap-4 px-4 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <section className="mx-auto grid max-w-9xl gap-4 px-4 pt-5 sm:px-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="rounded-card bg-paper p-4 sm:p-6">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h1 className="text-[24px] font-semibold leading-tight sm:text-[30px]">
@@ -294,7 +294,7 @@ export default async function HomePage() {
 
       {showcase.length > 0 ? (
         <section
-          className="mx-auto mt-4 grid max-w-[1320px] grid-cols-2 gap-4 px-4 sm:px-6 lg:grid-cols-4"
+          className="mx-auto mt-4 grid max-w-9xl grid-cols-2 gap-4 px-4 sm:px-6 lg:grid-cols-4"
           aria-label="Compra por categoría"
         >
           {showcase.map((s) => (
@@ -330,7 +330,7 @@ export default async function HomePage() {
 
       <section
         id="tiendas"
-        className="mx-auto mt-14 max-w-[1320px] px-4 sm:px-6"
+        className="mx-auto mt-14 max-w-9xl px-4 sm:px-6"
         aria-labelledby="tiendas-t"
       >
         <h2 id="tiendas-t" className="text-[24px] font-semibold leading-tight sm:text-[28px]">
@@ -380,7 +380,7 @@ export default async function HomePage() {
       </section>
 
       <section
-        className="mx-auto mt-14 max-w-[1320px] px-4 sm:px-6"
+        className="mx-auto mt-14 max-w-9xl px-4 sm:px-6"
         aria-label={catalog ? 'Cómo funciona' : 'Cómo compras aquí'}
       >
         <ul className="grid gap-4 rounded-card border border-cloud bg-snow p-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -393,7 +393,7 @@ export default async function HomePage() {
         </ul>
       </section>
 
-      <section className="mx-auto mt-6 max-w-[1320px] px-4 sm:px-6">
+      <section className="mx-auto mt-6 max-w-9xl px-4 sm:px-6">
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-obsidian p-6 text-snow sm:p-8">
           <div>
             <p className="text-[22px] font-semibold leading-tight">

@@ -21,7 +21,7 @@ export default async function CategoriesPage() {
     failed = true;
   }
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-9xl px-4 py-10 sm:px-6">
       <h1 className="text-[32px] font-semibold leading-tight">Categorías</h1>
       <p className="mt-1 mb-8 text-steel">
         Los conteos incluyen solo productos con ofertas activas y stock.

@@ -12,7 +12,7 @@ export default async function CheckoutPage() {
   const api = await serverApi();
   const [cart, addresses] = await Promise.all([api.buyer.cart(), api.buyer.addresses()]);
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-9xl px-4 py-10 sm:px-6">
       <h1 className="mb-6 text-[32px] font-semibold leading-tight">Checkout</h1>
       {cart.groups.length === 0 ? (
         <EmptyState

@@ -3,7 +3,7 @@ import { Skeleton } from '@marketplace/ui';
 export default function Loading() {
   return (
     <div
-      className="mx-auto max-w-[1200px] space-y-4 px-4 py-12 sm:px-6"
+      className="mx-auto max-w-9xl space-y-4 px-4 py-12 sm:px-6"
       aria-busy="true"
       aria-label="Cargando"
     >

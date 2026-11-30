@@ -33,7 +33,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const listing = listingParams(await searchParams);
 
   return (
-    <div className="mx-auto max-w-[1200px] px-4 py-10 sm:px-6">
+    <div className="mx-auto max-w-9xl px-4 py-10 sm:px-6">
       <nav aria-label="Migas de pan" className="mb-3 text-[13px] text-fog">
         <ol className="flex flex-wrap items-center gap-1">
           <li>
