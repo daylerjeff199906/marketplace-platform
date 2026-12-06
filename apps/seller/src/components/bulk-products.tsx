@@ -299,7 +299,7 @@ export function BulkProducts({
             <Alert tone="ok" title="Productos creados en borrador">
               Agrega al menos una imagen a cada producto y publícalo desde{' '}
               <Link href="/products" className="underline underline-offset-2">
-                Publicaciones
+                Productos
               </Link>
               .
             </Alert>

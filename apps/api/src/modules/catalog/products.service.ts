@@ -466,6 +466,103 @@ export class ProductsService {
     return this.reload(productId, ctx);
   }
 
+  /* ---------------- Archivar y eliminar ---------------- */
+
+  /** Ofertas de OTROS comercios sobre las variantes de la ficha: si existen, no se puede retirar. */
+  private async assertNoForeignListings(ctx: MerchantContext, productId: string): Promise<void> {
+    const foreign = await this.prisma.listing.count({
+      where: { variant: { productId }, merchantId: { not: ctx.merchantId } },
+    });
+    if (foreign > 0) {
+      throw conflict(
+        'Otros comercios venden este producto con su propia oferta, así que no puedes retirarlo.',
+        ErrorCode.IN_USE,
+      );
+    }
+  }
+
+  /**
+   * Retira la ficha de la tienda (estado ARCHIVADO, terminal). Conserva todo el historial (pedidos, kardex).
+   * Es la salida para productos que ya se ofertaron: se ocultan sin borrar nada.
+   */
+  async archive(
+    auth: AuthContext,
+    ctx: MerchantContext,
+    id: string,
+    meta: RequestMeta,
+  ): Promise<ProductDto> {
+    assertMerchantApproved(ctx);
+    const product = await this.loadOwned(ctx, id);
+    if (product.status === 'ARCHIVED') return toProductDto(product, ctx.merchantId); // idempotente
+    await this.assertNoForeignListings(ctx, id);
+    await this.prisma.$transaction(async (tx) => {
+      const res = await tx.product.updateMany({
+        where: { id, status: product.status },
+        data: {
+          status: 'ARCHIVED',
+          statusReason: null,
+          version: { increment: 1 },
+        },
+      });
+      if (res.count !== 1) {
+        throw conflict('La ficha fue modificada por otra persona. Recarga e intenta de nuevo.');
+      }
+      await this.audit.record(
+        {
+          actorId: auth.user.id,
+          merchantId: ctx.merchantId,
+          action: 'product.archive',
+          resourceType: 'Product',
+          resourceId: id,
+          metadata: { from: product.status, to: 'ARCHIVED', by: 'seller' },
+          meta,
+        },
+        tx,
+      );
+    });
+    return this.reload(id, ctx);
+  }
+
+  /**
+   * Elimina definitivamente la ficha. Solo si NUNCA tuvo ofertas (de nadie): una oferta arrastra stock,
+   * pedidos y contabilidad, que nunca se borran físicamente (invariante 11). Si las tuvo → IN_USE y se
+   * sugiere archivar. Las imágenes se borran de la base; los archivos en el almacén quedan huérfanos
+   * (se limpian con la rutina de mantenimiento del bucket).
+   */
+  async remove(
+    auth: AuthContext,
+    ctx: MerchantContext,
+    id: string,
+    meta: RequestMeta,
+  ): Promise<void> {
+    assertMerchantApproved(ctx);
+    const product = await this.loadOwned(ctx, id);
+    await this.prisma.$transaction(async (tx) => {
+      const listings = await tx.listing.count({ where: { variant: { productId: id } } });
+      if (listings > 0) {
+        throw conflict(
+          'Este producto ya tuvo ofertas, stock o ventas y su historial no puede borrarse. Archívalo para retirarlo de la tienda.',
+          ErrorCode.IN_USE,
+        );
+      }
+      await tx.mediaAsset.deleteMany({ where: { productId: id } });
+      await tx.productVariant.deleteMany({ where: { productId: id } });
+      await tx.product.delete({ where: { id } });
+      await this.audit.record(
+        {
+          actorId: auth.user.id,
+          merchantId: ctx.merchantId,
+          action: 'product.delete',
+          resourceType: 'Product',
+          resourceId: id,
+          metadata: { name: product.name, status: product.status },
+          meta,
+        },
+        tx,
+      );
+    });
+  }
+
   /* ---------------- Moderación: envío ---------------- */
 
   async submit(

@@ -15,6 +15,9 @@ import {
   PageHeader,
   Pagination,
   StatusBadge,
+  FilterBar,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { ReturnDecision } from '../../../components/fiscal-actions';
 import { buildHref, can, requireAdmin, serverApi } from '../../../lib/api';
@@ -22,7 +25,6 @@ import { buildHref, can, requireAdmin, serverApi } from '../../../lib/api';
 export const metadata: Metadata = { title: 'Devoluciones' };
 
 type SearchParams = Promise<{ status?: string; page?: string }>;
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 const TONES: Record<ReturnStatus, 'ok' | 'warn' | 'err' | 'info'> = {
@@ -63,36 +65,14 @@ export default async function AdminReturnsPage({ searchParams }: { searchParams:
         de crédito y la reposición de stock solo ocurre cuando el vendedor confirma que el producto
         es vendible.
       </Alert>
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {Object.entries(RETURN_STATUS_LABELS).map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="submit"
-          className="min-h-11 rounded-button bg-lime px-4 font-semibold text-obsidian hover:bg-lime-hover"
-        >
-          Filtrar
-        </button>
-      </form>
+      <FilterBar>
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(RETURN_STATUS_LABELS)}
+        />
+      </FilterBar>
       <DataTable<ReturnDto>
         caption="Devoluciones"
         rows={result.data}

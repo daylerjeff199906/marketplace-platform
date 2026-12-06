@@ -1,10 +1,20 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Layers, Plus, Power, Ruler, Trash2 } from 'lucide-react';
 import { createApiClient, type ApiError } from '@marketplace/api-client';
 import { CATALOG_LIMITS, describeAttributes, type ProductDto } from '@marketplace/contracts';
 import { formatWeight } from '@marketplace/contracts';
-import { Alert, Button, EmptyState, StatusBadge, TextField } from '@marketplace/ui';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  Dialog,
+  EmptyState,
+  SectionHeading,
+  StatusBadge,
+  TextField,
+} from '@marketplace/ui';
 import { fieldError, toApiError } from '../lib/client';
 
 const ATTRIBUTE_ROWS = 3;
@@ -21,17 +31,32 @@ export function VariantEditor({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [formKey, setFormKey] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const [removing, setRemoving] = useState<ProductDto['variants'][number] | null>(null);
 
-  async function run(action: () => Promise<ProductDto>) {
+  /** Devuelve `true` si la acción terminó bien (para cerrar el modal solo entonces). */
+  async function run(action: () => Promise<ProductDto>): Promise<boolean> {
     setPending(true);
     setError(null);
     try {
       onChange(await action());
+      return true;
     } catch (e) {
       setError(toApiError(e));
+      return false;
     } finally {
       setPending(false);
     }
+  }
+
+  function openAdd() {
+    setError(null);
+    setAdding(true);
+  }
+
+  function closeAdd() {
+    setAdding(false);
+    setError(null);
   }
 
   function add(e: FormEvent<HTMLFormElement>) {
@@ -44,21 +69,40 @@ export function VariantEditor({
       if (k && v) attributes[k] = v;
     }
     const gtin = String(d.get('gtin') ?? '').trim();
-    void run(async () => {
-      const saved = await api.seller.addVariant(product.id, { attributes, gtin: gtin || null });
-      setFormKey((n) => n + 1);
-      return saved;
-    });
+    void run(() => api.seller.addVariant(product.id, { attributes, gtin: gtin || null })).then(
+      (ok) => {
+        if (ok) {
+          setFormKey((n) => n + 1);
+          setAdding(false);
+        }
+      },
+    );
   }
 
   const full = product.variants.length >= CATALOG_LIMITS.maxVariantsPerProduct;
 
   return (
     <section aria-labelledby="variantes" className="space-y-4">
-      <h3 id="variantes" className="text-lg font-semibold">
-        Variantes
-      </h3>
-      {error ? (
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <SectionHeading
+          as="h3"
+          id="variantes"
+          icon={<Layers />}
+          title="Variantes"
+          description="Cada variante es una combinación de opciones, por ejemplo «Talla M · Color azul». Si tu producto es único y no tiene opciones, usa «Producto sin variantes»."
+        />
+        {!full ? (
+          <Button variant="secondary" onClick={openAdd} disabled={pending}>
+            <Plus className="size-4" aria-hidden="true" />
+            Agregar variante
+          </Button>
+        ) : (
+          <p className="text-[13px] text-fog">
+            Llegaste al máximo de {CATALOG_LIMITS.maxVariantsPerProduct} variantes.
+          </p>
+        )}
+      </div>
+      {error && !adding && !removing ? (
         <Alert tone="err" title="No se pudo actualizar las variantes">
           {error.message}
         </Alert>
@@ -67,7 +111,7 @@ export function VariantEditor({
       {product.variants.length === 0 ? (
         <EmptyState
           title="Aún no hay variantes"
-          description="Si el producto no tiene opciones (talla, color…), usa «Producto sin variantes». Si no, agrega cada combinación."
+          description="Si tu producto no tiene opciones (talla, color…), usa «Producto sin variantes». Si las tiene, usa «Agregar variante» para crear cada combinación."
           action={
             <Button
               variant="secondary"
@@ -91,10 +135,11 @@ export function VariantEditor({
                 </span>
               </span>
               <details className="w-full text-[13px]">
-                <summary className="cursor-pointer text-steel">
+                <summary className="flex cursor-pointer items-center gap-1.5 text-steel">
+                  <Ruler className="size-4" aria-hidden="true" />
                   {v.weightGrams
                     ? `Peso ${formatWeight(v.weightGrams)}${v.lengthCm && v.widthCm && v.heightCm ? ` · ${v.lengthCm}×${v.widthCm}×${v.heightCm} cm` : ''}`
-                    : 'Peso y medidas (para el envío)'}
+                    : 'Agregar peso y medidas (para calcular el envío)'}
                 </summary>
                 <form
                   noValidate
@@ -163,6 +208,7 @@ export function VariantEditor({
                     )
                   }
                 >
+                  <Power className="size-4" aria-hidden="true" />
                   {v.isActive ? 'Desactivar' : 'Activar'}
                 </Button>
                 <Button
@@ -170,8 +216,12 @@ export function VariantEditor({
                   variant="danger"
                   disabled={pending}
                   aria-label={`Eliminar variante ${describeAttributes(v.attributes)}`}
-                  onClick={() => void run(() => api.seller.deleteVariant(product.id, v.id))}
+                  onClick={() => {
+                    setError(null);
+                    setRemoving(v);
+                  }}
                 >
+                  <Trash2 className="size-4" aria-hidden="true" />
                   Eliminar
                 </Button>
               </span>
@@ -180,18 +230,46 @@ export function VariantEditor({
         </ul>
       )}
 
-      {!full ? (
-        <form
-          key={formKey}
-          noValidate
-          onSubmit={add}
-          className="space-y-3 rounded-panel border border-cloud bg-snow p-4"
-        >
-          <p className="text-sm font-medium">Agregar variante</p>
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => {
+          setRemoving(null);
+          setError(null);
+        }}
+        onConfirm={() => {
+          const target = removing;
+          if (!target) return;
+          void run(() => api.seller.deleteVariant(product.id, target.id)).then((ok) => {
+            if (ok) setRemoving(null);
+          });
+        }}
+        title="¿Eliminar esta variante?"
+        description={removing ? describeAttributes(removing.attributes) : undefined}
+        confirmLabel="Sí, eliminar"
+        pending={pending}
+        error={error?.message ?? null}
+      >
+        <p>Esta acción no se puede deshacer.</p>
+        <p>Si la variante ya tiene ofertas no se puede eliminar: desactívala.</p>
+      </ConfirmDialog>
+
+      <Dialog
+        open={adding}
+        onClose={closeAdd}
+        size="lg"
+        title="Agregar una variante"
+        description="Escribe el nombre de cada opción y su valor, por ejemplo «Talla» → «M». Puedes combinar hasta 3 opciones."
+      >
+        <form key={formKey} noValidate onSubmit={add} className="space-y-4">
+          {error ? (
+            <Alert tone="err" title="No se pudo agregar la variante">
+              {error.message}
+            </Alert>
+          ) : null}
           {Array.from({ length: ATTRIBUTE_ROWS }, (_, i) => (
             <div key={i} className="grid gap-3 sm:grid-cols-2">
               <TextField
-                label={`Atributo ${i + 1}`}
+                label={`Opción ${i + 1}`}
                 name={`k${i}`}
                 placeholder="Ej.: Talla"
                 maxLength={30}
@@ -206,13 +284,17 @@ export function VariantEditor({
             maxLength={14}
             error={fieldError(error, 'gtin')}
           />
-          <div className="flex justify-end">
-            <Button type="submit" variant="secondary" loading={pending}>
+          <div className="flex justify-end gap-3 border-t border-cloud pt-4">
+            <Button variant="secondary" onClick={closeAdd} disabled={pending}>
+              Cancelar
+            </Button>
+            <Button type="submit" loading={pending}>
+              <Plus className="size-4" aria-hidden="true" />
               Agregar variante
             </Button>
           </div>
         </form>
-      ) : null}
+      </Dialog>
     </section>
   );
 }

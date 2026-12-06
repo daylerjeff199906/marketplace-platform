@@ -2,7 +2,17 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ApiError } from '@marketplace/api-client';
 import { MERCHANT_STATUS_LABELS, MerchantStatus, PlatformPermission } from '@marketplace/contracts';
-import { Alert, EmptyState, PageHeader, Pagination, buttonClasses } from '@marketplace/ui';
+import {
+  Alert,
+  EmptyState,
+  PageHeader,
+  Pagination,
+  buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  FilterInput,
+} from '@marketplace/ui';
 import { MerchantsTable } from '../../../components/merchants-table';
 import { buildHref, can, requireAdmin, serverApi } from '../../../lib/api';
 
@@ -68,120 +78,65 @@ export default async function MerchantsPage({ searchParams }: { searchParams: Se
           ) : undefined
         }
       />
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="Nombre, identificador o correo del propietario"
-            className="block w-full rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          >
-            <option value="">Todos</option>
-            {Object.values(MerchantStatus).map((s) => (
-              <option key={s} value={s}>
-                {MERCHANT_STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="type" className="mb-1 block text-sm font-medium">
-            Tipo
-          </label>
-          <select
-            id="type"
-            name="type"
-            defaultValue={sp.type ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          >
-            <option value="">Todos</option>
-            <option value="PLATFORM">Plataforma</option>
-            <option value="THIRD_PARTY">Tercero</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="verification" className="mb-1 block text-sm font-medium">
-            Verificación
-          </label>
-          <select
-            id="verification"
-            name="verification"
-            defaultValue={sp.verification ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          >
-            <option value="">Todas</option>
-            <option value="UNVERIFIED">Sin verificar</option>
-            <option value="IDENTITY_VERIFIED">Identidad verificada</option>
-            <option value="BUSINESS_VERIFIED">Negocio verificado</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="payments" className="mb-1 block text-sm font-medium">
-            Cuenta de cobro
-          </label>
-          <select
-            id="payments"
-            name="payments"
-            defaultValue={sp.payments ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          >
-            <option value="">Todas</option>
-            <option value="yes">Conectada</option>
-            <option value="no">Sin conectar</option>
-          </select>
-        </div>
-        <div>
-          <label htmlFor="from" className="mb-1 block text-sm font-medium">
-            Alta desde
-          </label>
-          <input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={sp.from ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          />
-        </div>
-        <div>
-          <label htmlFor="to" className="mb-1 block text-sm font-medium">
-            Alta hasta
-          </label>
-          <input
-            id="to"
-            name="to"
-            type="date"
-            defaultValue={sp.to ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          />
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/merchants" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/merchants' : undefined}>
+        <FilterSearch
+          placeholder="Buscar por nombre, identificador o correo del propietario"
+          defaultValue={sp.q}
+        />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={Object.values(MerchantStatus).map((s) => ({
+            value: s,
+            label: MERCHANT_STATUS_LABELS[s],
+          }))}
+        />
+        <FilterSelect
+          name="type"
+          label="Tipo"
+          defaultValue={sp.type}
+          options={[
+            { value: 'PLATFORM', label: 'Plataforma' },
+            { value: 'THIRD_PARTY', label: 'Tercero' },
+          ]}
+        />
+        <FilterSelect
+          name="verification"
+          label="Verificación"
+          defaultValue={sp.verification}
+          options={[
+            { value: 'UNVERIFIED', label: 'Sin verificar' },
+            { value: 'IDENTITY_VERIFIED', label: 'Identidad verificada' },
+            { value: 'BUSINESS_VERIFIED', label: 'Negocio verificado' },
+          ]}
+        />
+        <FilterSelect
+          name="payments"
+          label="Cuenta de cobro"
+          defaultValue={sp.payments}
+          options={[
+            { value: 'yes', label: 'Conectada' },
+            { value: 'no', label: 'Sin conectar' },
+          ]}
+        />
+        <FilterInput
+          name="from"
+          type="date"
+          label="Alta desde"
+          prefix="Alta desde"
+          defaultValue={sp.from}
+          className="w-32"
+        />
+        <FilterInput
+          name="to"
+          type="date"
+          label="Alta hasta"
+          prefix="Hasta"
+          defaultValue={sp.to}
+          className="w-32"
+        />
+      </FilterBar>
 
       <MerchantsTable
         rows={result.data}

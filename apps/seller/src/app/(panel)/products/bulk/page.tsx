@@ -35,7 +35,7 @@ export default async function BulkPage({
         description="Sube muchos productos o actualiza muchos precios a la vez con una plantilla CSV; antes de aplicar verás una previsualización."
         breadcrumb={[
           { label: 'Catálogo' },
-          { label: 'Publicaciones', href: '/products' },
+          { label: 'Productos', href: '/products' },
           { label: 'Carga masiva' },
         ]}
       />

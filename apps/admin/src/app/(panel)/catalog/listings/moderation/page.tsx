@@ -13,6 +13,10 @@ import {
   PageHeader,
   Pagination,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { ModerationActions } from '../../../../../components/moderation-actions';
 import { buildHref, can, requireAdmin, serverApi } from '../../../../../lib/api';
@@ -21,8 +25,6 @@ import { attrs, money, Thumb } from '../../../../../lib/catalog';
 export const metadata: Metadata = { title: 'Moderación de ofertas' };
 
 type SearchParams = Promise<{ status?: string; q?: string; page?: string }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 function availableActions(l: AdminListingRowDto): string[] {
   if (l.status === 'PENDING_REVIEW') return ['approve', 'reject'];
@@ -67,40 +69,15 @@ export default async function ListingModerationPage({
           </Link>
         }
       />
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="Producto, comercio o SKU"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select id="status" name="status" defaultValue={status} className={selectClasses}>
-            <option value="">Todos</option>
-            {Object.entries(LISTING_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-      </form>
+      <FilterBar>
+        <FilterSearch placeholder="Buscar por producto, comercio o SKU" defaultValue={sp.q} />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={status}
+          options={optionsFrom(LISTING_STATUS_LABELS)}
+        />
+      </FilterBar>
 
       <DataTable<AdminListingRowDto>
         caption="Ofertas de comercios"

@@ -105,7 +105,7 @@ export const templates = {
         `La ficha "${product}" fue aprobada y ya forma parte del catálogo.`,
         'Ahora puedes publicar tu oferta (precio y stock) para que sea visible en la tienda.',
       ],
-      { label: 'Ir a mis publicaciones', url },
+      { label: 'Ir a mis productos', url },
     ),
   productRejected: (app: string, product: string, reason: string, url: string) =>
     layout(
@@ -122,7 +122,7 @@ export const templates = {
         `La oferta de "${product}" (SKU ${sku}) fue aprobada.`,
         'Será visible en la tienda mientras tenga stock disponible y tu comercio esté activo.',
       ],
-      { label: 'Ver mis publicaciones', url },
+      { label: 'Ver mis productos', url },
     ),
   listingRejected: (app: string, product: string, sku: string, reason: string, url: string) =>
     layout(

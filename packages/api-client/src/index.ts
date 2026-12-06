@@ -523,6 +523,9 @@ export function createApiClient(options: ApiClientOptions) {
         http.request<ProductDto>('PATCH', `/seller/products/${id}`, { body }),
       submitProduct: (id: string) =>
         http.request<ProductDto>('POST', `/seller/products/${id}/submit`, { body: {} }),
+      archiveProduct: (id: string) =>
+        http.request<ProductDto>('POST', `/seller/products/${id}/archive`, { body: {} }),
+      deleteProduct: (id: string) => http.request<void>('DELETE', `/seller/products/${id}`),
       addVariant: (
         id: string,
         body: {

@@ -13,6 +13,12 @@ import {
   PageHeader,
   Pagination,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  FilterInput,
+  FilterCheck,
+  optionsFrom,
 } from '@marketplace/ui';
 import { buildHref, requireAdmin, serverApi } from '../../../lib/api';
 
@@ -31,7 +37,6 @@ type SearchParams = Promise<{
   page?: string;
 }>;
 
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -69,128 +74,63 @@ export default async function AdminOrdersPage({ searchParams }: { searchParams: 
         Un pedido pasa a «Pagado» solo cuando la API verifica el pago con el proveedor. Revisa los
         cobros en Finanzas → Pagos.
       </Alert>
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="N.º de pedido, comercio o correo del comprador"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {Object.entries(SELLER_ORDER_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="from" className="mb-1 block text-sm font-medium">
-            Desde
-          </label>
-          <input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={sp.from ?? ''}
-            className={selectClasses}
-          />
-        </div>
-        <div>
-          <label htmlFor="to" className="mb-1 block text-sm font-medium">
-            Hasta
-          </label>
-          <input
-            id="to"
-            name="to"
-            type="date"
-            defaultValue={sp.to ?? ''}
-            className={selectClasses}
-          />
-        </div>
-        <div>
-          <label htmlFor="minTotal" className="mb-1 block text-sm font-medium">
-            Importe mín. (S/)
-          </label>
-          <input
-            id="minTotal"
-            name="minTotal"
-            inputMode="decimal"
-            defaultValue={sp.minTotal ?? ''}
-            className={`${selectClasses} w-32`}
-          />
-        </div>
-        <div>
-          <label htmlFor="maxTotal" className="mb-1 block text-sm font-medium">
-            Importe máx. (S/)
-          </label>
-          <input
-            id="maxTotal"
-            name="maxTotal"
-            inputMode="decimal"
-            defaultValue={sp.maxTotal ?? ''}
-            className={`${selectClasses} w-32`}
-          />
-        </div>
-        <fieldset className="flex flex-wrap items-center gap-4 pb-2.5 text-sm">
-          <legend className="sr-only">Condiciones</legend>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              name="delayed"
-              value="true"
-              defaultChecked={sp.delayed === 'true'}
-            />
-            Con retraso de despacho
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              name="refunded"
-              value="true"
-              defaultChecked={sp.refunded === 'true'}
-            />
-            Con reembolso
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              name="partial"
-              value="true"
-              defaultChecked={sp.partial === 'true'}
-            />
-            Checkout con pago parcial
-          </label>
-        </fieldset>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/orders" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/orders' : undefined}>
+        <FilterSearch
+          placeholder="Buscar por n.º de pedido, comercio o correo del comprador"
+          defaultValue={sp.q}
+        />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(SELLER_ORDER_STATUS_LABELS)}
+        />
+        <FilterInput
+          name="from"
+          type="date"
+          label="Desde"
+          prefix="Desde"
+          defaultValue={sp.from}
+          className="w-32"
+        />
+        <FilterInput
+          name="to"
+          type="date"
+          label="Hasta"
+          prefix="Hasta"
+          defaultValue={sp.to}
+          className="w-32"
+        />
+        <FilterInput
+          name="minTotal"
+          label="Importe mínimo (S/)"
+          prefix="Mín. S/"
+          placeholder="0"
+          inputMode="decimal"
+          defaultValue={sp.minTotal}
+          className="w-16"
+        />
+        <FilterInput
+          name="maxTotal"
+          label="Importe máximo (S/)"
+          prefix="Máx. S/"
+          placeholder="0"
+          inputMode="decimal"
+          defaultValue={sp.maxTotal}
+          className="w-16"
+        />
+        <FilterCheck
+          name="delayed"
+          label="Con retraso de despacho"
+          defaultChecked={sp.delayed === 'true'}
+        />
+        <FilterCheck
+          name="refunded"
+          label="Con reembolso"
+          defaultChecked={sp.refunded === 'true'}
+        />
+        <FilterCheck name="partial" label="Pago parcial" defaultChecked={sp.partial === 'true'} />
+      </FilterBar>
       <DataTable<AdminOrderRowDto>
         caption="Pedidos"
         rows={result.data}

@@ -1,7 +1,8 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
+import { Pause, Play, Rocket, Save } from 'lucide-react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
 import { formatMinor, parseSolesToMinor, type ListingDto } from '@marketplace/contracts';
 import { Alert, Button, ListingStatusBadge, TextField } from '@marketplace/ui';
@@ -18,6 +19,7 @@ export function ListingEditor({
   directPublish?: boolean;
 }) {
   const router = useRouter();
+  const formId = useId();
   const api = createApiClient({ app: 'seller' });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
@@ -110,7 +112,13 @@ export function ListingEditor({
         {notice ? <Alert tone="ok">{notice}</Alert> : null}
       </div>
 
-      <form noValidate onSubmit={save} className="grid gap-4 sm:grid-cols-2" key={listing.version}>
+      <form
+        id={formId}
+        noValidate
+        onSubmit={save}
+        className="grid gap-4 sm:grid-cols-2"
+        key={listing.version}
+      >
         <TextField
           label="SKU"
           name="sku"
@@ -131,52 +139,64 @@ export function ListingEditor({
           hint={`Actual: ${formatMinor(listing.priceMinor)}. Cambiar el precio no altera pedidos ya confirmados.`}
           error={fieldError(error, 'priceMinor')}
         />
-        {canWrite ? (
-          <div className="sm:col-span-2">
-            <Button type="submit" loading={pending}>
-              Guardar cambios
-            </Button>
-          </div>
-        ) : null}
       </form>
 
       {canWrite ? (
-        <div className="flex flex-wrap gap-2 border-t border-cloud pt-4">
-          {listing.status === 'DRAFT' || listing.status === 'REJECTED' ? (
-            <Button
-              variant="secondary"
-              loading={pending}
-              onClick={() =>
-                void run(
-                  () => api.seller.listingAction(listing.id, 'submit'),
-                  directPublish ? 'Oferta publicada.' : 'Oferta enviada a moderación.',
-                )
-              }
-            >
-              {directPublish ? 'Publicar' : 'Enviar a moderación'}
-            </Button>
-          ) : null}
-          {listing.status === 'ACTIVE' ? (
-            <Button
-              variant="secondary"
-              loading={pending}
-              onClick={() =>
-                void run(() => api.seller.listingAction(listing.id, 'pause'), 'Oferta pausada.')
-              }
-            >
-              Pausar oferta
-            </Button>
-          ) : null}
-          {listing.status === 'PAUSED' && !listing.pausedByAdmin ? (
-            <Button
-              loading={pending}
-              onClick={() =>
-                void run(() => api.seller.listingAction(listing.id, 'resume'), 'Oferta reanudada.')
-              }
-            >
-              Reanudar oferta
-            </Button>
-          ) : null}
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-cloud pt-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {listing.status === 'DRAFT' || listing.status === 'REJECTED' ? (
+              <Button
+                variant="secondary"
+                loading={pending}
+                onClick={() =>
+                  void run(
+                    () => api.seller.listingAction(listing.id, 'submit'),
+                    directPublish ? 'Oferta publicada.' : 'Oferta enviada a moderación.',
+                  )
+                }
+              >
+                <Rocket className="size-4" aria-hidden="true" />
+                {directPublish ? 'Publicar oferta' : 'Enviar a moderación'}
+              </Button>
+            ) : null}
+            {listing.status === 'ACTIVE' ? (
+              <>
+                <Button
+                  variant="secondary"
+                  loading={pending}
+                  onClick={() =>
+                    void run(() => api.seller.listingAction(listing.id, 'pause'), 'Oferta pausada.')
+                  }
+                >
+                  <Pause className="size-4" aria-hidden="true" />
+                  Pausar oferta
+                </Button>
+                <span className="text-[13px] text-fog">Visible en la tienda.</span>
+              </>
+            ) : null}
+            {listing.status === 'PAUSED' && !listing.pausedByAdmin ? (
+              <>
+                <Button
+                  variant="secondary"
+                  loading={pending}
+                  onClick={() =>
+                    void run(
+                      () => api.seller.listingAction(listing.id, 'resume'),
+                      'Oferta reanudada.',
+                    )
+                  }
+                >
+                  <Play className="size-4" aria-hidden="true" />
+                  Reanudar oferta
+                </Button>
+                <span className="text-[13px] text-fog">Pausada: no se muestra en la tienda.</span>
+              </>
+            ) : null}
+          </div>
+          <Button type="submit" form={formId} loading={pending}>
+            <Save className="size-4" aria-hidden="true" />
+            Guardar cambios
+          </Button>
         </div>
       ) : null}
     </section>

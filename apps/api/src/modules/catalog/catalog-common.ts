@@ -8,7 +8,7 @@ import type { DbClient } from '../../shared/prisma/prisma.module.js';
 export function assertMerchantApproved(ctx: MerchantContext): void {
   if (ctx.merchantStatus !== 'APPROVED') {
     throw conflict(
-      'Tu comercio aún no está aprobado: no puedes crear ni modificar publicaciones.',
+      'Tu comercio aún no está aprobado: no puedes crear ni modificar productos.',
       ErrorCode.MERCHANT_NOT_APPROVED,
     );
   }

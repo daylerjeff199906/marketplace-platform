@@ -14,6 +14,8 @@ import {
   Pagination,
   StatusBadge,
   buttonClasses,
+  FilterBar,
+  FilterSelect,
 } from '@marketplace/ui';
 import { requireMerchant, serverApi } from '../../../lib/api';
 import { buildHref } from '../../../lib/catalog';
@@ -22,7 +24,6 @@ export const metadata: Metadata = { title: 'Compras' };
 
 type SearchParams = Promise<{ status?: string; supplierId?: string; page?: string }>;
 
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const dateLabel = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { dateStyle: 'medium' });
 
@@ -59,48 +60,23 @@ export default async function PurchasesPage({ searchParams }: { searchParams: Se
         </Alert>
       ) : null}
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <form
-          method="get"
-          role="search"
-          className="flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-        >
-          <div>
-            <label htmlFor="supplierId" className="mb-1 block text-sm font-medium">
-              Proveedor
-            </label>
-            <select
-              id="supplierId"
-              name="supplierId"
-              defaultValue={supplierId ?? ''}
-              className={selectClasses}
-            >
-              <option value="">Todos</option>
-              {suppliers.data.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label htmlFor="status" className="mb-1 block text-sm font-medium">
-              Estado
-            </label>
-            <select id="status" name="status" defaultValue={status ?? ''} className={selectClasses}>
-              <option value="">Todas</option>
-              <option value="RECEIVED">Recibidas</option>
-              <option value="CANCELED">Anuladas</option>
-            </select>
-          </div>
-          <button type="submit" className={buttonClasses('primary')}>
-            Filtrar
-          </button>
-          {hasFilters ? (
-            <Link href="/purchases" className={buttonClasses('ghost')}>
-              Limpiar
-            </Link>
-          ) : null}
-        </form>
+        <FilterBar clearHref={hasFilters ? '/purchases' : undefined}>
+          <FilterSelect
+            name="supplierId"
+            label="Proveedor"
+            defaultValue={supplierId}
+            options={suppliers.data.map((s) => ({ value: s.id, label: s.name }))}
+          />
+          <FilterSelect
+            name="status"
+            label="Estado"
+            defaultValue={status}
+            options={[
+              { value: 'RECEIVED', label: 'Recibidas' },
+              { value: 'CANCELED', label: 'Anuladas' },
+            ]}
+          />
+        </FilterBar>
         {canWrite ? (
           <Link href="/purchases/new" className={buttonClasses('primary')}>
             Nueva compra

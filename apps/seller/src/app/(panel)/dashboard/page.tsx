@@ -259,7 +259,7 @@ export default async function DashboardPage() {
             </>
           )}
           <MetricCard
-            label="Publicaciones activas"
+            label="Productos activos"
             value={dash.metrics.activeListings ?? 0}
             hint={
               catalog
@@ -289,7 +289,7 @@ export default async function DashboardPage() {
         </div>
         <p className="mt-3 text-[13px]">
           <Link href="/products" className="underline underline-offset-2">
-            Ir a mis publicaciones
+            Ir a mis productos
           </Link>{' '}
           {catalog ? null : (
             <>

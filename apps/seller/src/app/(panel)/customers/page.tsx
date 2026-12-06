@@ -1,6 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Alert, PageHeader, Pagination, buttonClasses } from '@marketplace/ui';
+import {
+  Alert,
+  PageHeader,
+  Pagination,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  FilterCheck,
+} from '@marketplace/ui';
 import { CustomerManager } from '../../../components/customer-manager';
 import { requireMerchant, serverApi } from '../../../lib/api';
 import { buildHref } from '../../../lib/catalog';
@@ -13,8 +20,6 @@ type SearchParams = Promise<{
   archived?: string;
   page?: string;
 }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 export default async function CustomersPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
@@ -59,52 +64,19 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           </div>
         ))}
       </dl>
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="Nombre, teléfono o correo"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="source" className="mb-1 block text-sm font-medium">
-            Origen
-          </label>
-          <select id="source" name="source" defaultValue={source ?? ''} className={selectClasses}>
-            <option value="">Todos</option>
-            <option value="MANUAL">Registrados por ti</option>
-            <option value="PUBLIC_INQUIRY">Desde tu tienda</option>
-          </select>
-        </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="archived"
-            value="true"
-            defaultChecked={archived === 'true'}
-            className="size-5 accent-obsidian"
-          />
-          Ver archivados
-        </label>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/customers" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/customers' : undefined}>
+        <FilterSearch placeholder="Buscar por nombre, teléfono o correo" defaultValue={sp.q} />
+        <FilterSelect
+          name="source"
+          label="Origen"
+          defaultValue={source}
+          options={[
+            { value: 'MANUAL', label: 'Registrados por ti' },
+            { value: 'PUBLIC_INQUIRY', label: 'Desde tu tienda' },
+          ]}
+        />
+        <FilterCheck name="archived" label="Ver archivados" defaultChecked={archived === 'true'} />
+      </FilterBar>
       <CustomerManager rows={result.data} canWrite={canWrite} hasFilters={hasFilters} />
       <Pagination
         page={result.meta.page}

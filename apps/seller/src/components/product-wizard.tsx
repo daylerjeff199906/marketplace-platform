@@ -2,6 +2,26 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BadgeCheck,
+  Barcode,
+  Boxes,
+  Check,
+  CircleCheck,
+  FilePlus2,
+  FolderTree,
+  Images,
+  Info,
+  LibraryBig,
+  Package,
+  Plus,
+  Rocket,
+  Search,
+  Tag,
+  Warehouse,
+} from 'lucide-react';
 import { ApiError, createApiClient, newIdempotencyKey } from '@marketplace/api-client';
 import {
   CATALOG_LIMITS,
@@ -18,6 +38,7 @@ import {
   Button,
   EmptyState,
   ProductStatusBadge,
+  SectionHeading,
   SelectField,
   TextField,
   TextareaField,
@@ -28,14 +49,29 @@ import { MediaManager } from './media-manager';
 import { VariantEditor } from './variant-editor';
 
 const STEPS = [
-  'Producto',
-  'Variantes e imágenes',
-  'Precio y SKU',
-  'Inventario',
-  'Revisar y publicar',
+  { label: 'Producto', hint: 'Nombre y descripción', icon: Package },
+  { label: 'Variantes e imágenes', hint: 'Opciones y fotos', icon: Images },
+  { label: 'Precio y SKU', hint: 'Cuánto cobras', icon: Tag },
+  { label: 'Inventario', hint: 'Unidades en stock', icon: Warehouse },
+  { label: 'Revisar y publicar', hint: 'Último vistazo', icon: Rocket },
 ] as const;
 
 type Mode = 'new' | 'existing';
+
+const ORIGINS = [
+  {
+    mode: 'new' as Mode,
+    title: 'Crear un producto nuevo',
+    text: 'Lo describes tú desde cero: nombre, categoría y descripción.',
+    icon: FilePlus2,
+  },
+  {
+    mode: 'existing' as Mode,
+    title: 'Usar uno del catálogo',
+    text: 'Si otro negocio ya lo registró y fue aprobado, solo agregas tu precio y stock.',
+    icon: LibraryBig,
+  },
+];
 
 export function ProductWizard({
   categories,
@@ -219,24 +255,66 @@ export function ProductWizard({
   }
 
   const header = (
-    <ol aria-label="Pasos de la publicación" className="mb-8 flex flex-wrap gap-2">
-      {STEPS.map((label, i) => (
-        <li
-          key={label}
-          aria-current={i === step ? 'step' : undefined}
-          className={`flex items-center gap-2 rounded-badge border px-3 py-1.5 text-[13px] ${i === step ? 'border-forest bg-forest text-snow' : 'border-cloud bg-snow text-steel'}`}
-        >
-          <span className="font-medium">{i + 1}</span>
-          {label}
-        </li>
-      ))}
-    </ol>
+    <nav aria-label="Pasos para publicar tu producto" className="mb-8">
+      <ol className="flex items-start gap-2 sm:gap-3">
+        {STEPS.map((s, i) => {
+          const state = i < step ? 'done' : i === step ? 'current' : 'todo';
+          const Icon = s.icon;
+          return (
+            <li
+              key={s.label}
+              aria-current={state === 'current' ? 'step' : undefined}
+              className="flex min-w-0 flex-1 flex-col gap-2"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-1 rounded-pill ${state === 'todo' ? 'bg-cloud' : 'bg-lime'}`}
+              />
+              <span className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={`flex size-8 shrink-0 items-center justify-center rounded-pill border ${
+                    state === 'done'
+                      ? 'border-lime bg-lime text-obsidian'
+                      : state === 'current'
+                        ? 'border-forest bg-forest text-snow'
+                        : 'border-cloud bg-snow text-fog'
+                  }`}
+                >
+                  {state === 'done' ? <Check className="size-4" /> : <Icon className="size-4" />}
+                </span>
+                <span className="hidden min-w-0 md:block">
+                  <span
+                    className={`block truncate text-[13px] font-medium ${state === 'todo' ? 'text-steel' : 'text-obsidian'}`}
+                  >
+                    {s.label}
+                  </span>
+                  <span className="block truncate text-[12px] text-fog">{s.hint}</span>
+                </span>
+                <span className="sr-only">
+                  Paso {i + 1}: {s.label}
+                  {state === 'done' ? ' (completado)' : state === 'current' ? ' (actual)' : ''}
+                </span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <p aria-hidden="true" className="mt-3 text-[13px] text-steel md:hidden">
+        Paso {step + 1} de {STEPS.length}: <span className="font-medium">{STEPS[step]!.label}</span>
+      </p>
+    </nav>
   );
 
   if (done) {
     return (
       <div className="space-y-4">
-        <Alert tone="ok" title={directPublish ? 'Producto publicado' : 'Publicación enviada'}>
+        <Alert
+          tone="ok"
+          title={
+            directPublish ? 'Tu producto ya está publicado' : 'Enviamos tu producto a revisión'
+          }
+        >
           <ul className="list-disc pl-5">
             {done.map((n) => (
               <li key={n}>{n}</li>
@@ -245,19 +323,21 @@ export function ProductWizard({
           <p className="mt-2">
             {directPublish
               ? 'Ya se muestra en la tienda con su precio y el botón para pedirlo por WhatsApp.'
-              : 'Te avisaremos por correo cuando la plataforma la revise. Será visible en la tienda cuando esté aprobada y tenga stock.'}
+              : 'Te avisaremos por correo cuando la plataforma lo revise. Será visible en la tienda cuando esté aprobado y tenga stock.'}
           </p>
         </Alert>
-        <div className="flex gap-3">
-          <Link href="/products" className={buttonClasses('primary')}>
-            Ir a mis publicaciones
+        <div className="flex flex-wrap gap-3">
+          <Link href="/products" className={buttonClasses('primary', 'md', 'gap-2')}>
+            <CircleCheck className="size-4" aria-hidden="true" />
+            Ir a mis productos
           </Link>
           <button
             type="button"
-            className={buttonClasses('secondary')}
+            className={buttonClasses('secondary', 'md', 'gap-2')}
             onClick={() => window.location.assign('/products/new')}
           >
-            Crear otra
+            <Plus className="size-4" aria-hidden="true" />
+            Crear otro producto
           </button>
         </div>
       </div>
@@ -274,24 +354,35 @@ export function ProductWizard({
     </Alert>
   ) : null;
 
+  const back = (to: number) => (
+    <Button variant="secondary" onClick={() => setStep(to)} disabled={pending}>
+      <ArrowLeft className="size-4" aria-hidden="true" />
+      Volver
+    </Button>
+  );
+  const footerClasses = 'flex flex-wrap justify-between gap-3 border-t border-cloud pt-5';
+  const activeVariants = (product?.variants ?? []).filter((v) => v.isActive);
+
   return (
     <div>
       {header}
       <div aria-live="polite">{errorAlert}</div>
 
       {step === 0 ? (
-        <section aria-labelledby="paso-producto" className="space-y-5">
-          <h2 id="paso-producto" className="text-xl font-semibold">
-            ¿Qué vas a vender?
-          </h2>
+        <section aria-labelledby="paso-producto" className="space-y-6">
+          <SectionHeading
+            id="paso-producto"
+            icon={<Package />}
+            title="¿Qué vas a vender?"
+            description="Empieza por lo básico: un buen nombre y la categoría correcta ayudan a que los compradores encuentren tu producto."
+          />
           {!initialProduct ? (
-            <div role="radiogroup" aria-label="Origen de la ficha" className="flex flex-wrap gap-2">
-              {(
-                [
-                  ['new', 'Crear una ficha nueva'],
-                  ['existing', 'Usar una ficha existente del catálogo'],
-                ] as [Mode, string][]
-              ).map(([m, label]) => (
+            <div
+              role="radiogroup"
+              aria-label="Origen de la ficha"
+              className="grid gap-3 sm:grid-cols-2"
+            >
+              {ORIGINS.map(({ mode: m, title, text, icon: Icon }) => (
                 <button
                   key={m}
                   type="button"
@@ -301,30 +392,48 @@ export function ProductWizard({
                     setMode(m);
                     setError(null);
                   }}
-                  className={buttonClasses(mode === m ? 'primary' : 'secondary', 'sm')}
+                  className={`flex items-start gap-3 rounded-panel border p-4 text-left transition-colors ${
+                    mode === m
+                      ? 'border-forest bg-lime-wash'
+                      : 'border-cloud bg-snow hover:border-mist'
+                  }`}
                 >
-                  {label}
+                  <span
+                    aria-hidden="true"
+                    className={`flex size-9 shrink-0 items-center justify-center rounded-button ${mode === m ? 'bg-forest text-snow' : 'bg-paper text-steel'}`}
+                  >
+                    <Icon className="size-[18px]" />
+                  </span>
+                  <span>
+                    <span className="block font-medium">{title}</span>
+                    <span className="block text-[13px] text-steel">{text}</span>
+                  </span>
                 </button>
               ))}
             </div>
           ) : null}
 
           {mode === 'new' ? (
-            <form noValidate onSubmit={saveProduct} className="space-y-4">
+            <form noValidate onSubmit={saveProduct} className="space-y-5">
               <TextField
                 label="Nombre del producto"
                 name="name"
                 required
                 minLength={3}
                 maxLength={160}
+                leading={<Package />}
+                placeholder="Ej.: Mochila urbana impermeable 20 L"
+                hint="Incluye lo que más busca la gente: tipo de producto, marca o su característica principal."
                 defaultValue={product?.name ?? ''}
                 error={fieldError(error, 'name')}
               />
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2">
                 <SelectField
                   label="Categoría"
                   name="categoryId"
                   required
+                  leading={<FolderTree />}
+                  hint="Elige la más específica; así aparecerá en las búsquedas correctas."
                   defaultValue={product?.category.id ?? ''}
                   error={fieldError(error, 'categoryId')}
                 >
@@ -338,6 +447,8 @@ export function ProductWizard({
                 <SelectField
                   label="Marca (opcional)"
                   name="brandId"
+                  leading={<BadgeCheck />}
+                  hint="Déjalo en «Sin marca» si es un producto artesanal o genérico."
                   defaultValue={product?.brand?.id ?? ''}
                 >
                   <option value="">Sin marca</option>
@@ -355,17 +466,19 @@ export function ProductWizard({
                 minLength={10}
                 maxLength={5000}
                 rows={6}
+                placeholder="Materiales, medidas, contenido de la caja, cuidados y garantía…"
                 defaultValue={product?.description ?? ''}
                 hint={
                   directPublish
-                    ? 'Describe materiales, medidas, contenido de la caja y garantías.'
-                    : 'Describe materiales, medidas, contenido de la caja y garantías. La plataforma la revisa antes de publicarla.'
+                    ? 'Cuéntale al comprador lo que necesita saber: materiales, medidas, qué incluye y garantías.'
+                    : 'Cuéntale al comprador lo que necesita saber: materiales, medidas, qué incluye y garantías. La plataforma la revisa antes de publicarla.'
                 }
                 error={fieldError(error, 'description')}
               />
-              <div className="flex justify-end">
+              <div className="flex justify-end border-t border-cloud pt-5">
                 <Button type="submit" loading={pending}>
                   Guardar y continuar
+                  <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
               </div>
             </form>
@@ -386,12 +499,20 @@ export function ProductWizard({
 
       {step === 1 && product ? (
         <section aria-labelledby="paso-variantes" className="space-y-6">
-          <div>
-            <h2 id="paso-variantes" className="text-xl font-semibold">
-              {ownProduct ? 'Variantes e imágenes' : 'Elige las variantes que ofrecerás'}
-            </h2>
-            <p className="mt-1 flex items-center gap-2 text-steel">
-              {product.name} <ProductStatusBadge status={product.status} />
+          <div className="space-y-3">
+            <SectionHeading
+              id="paso-variantes"
+              icon={<Images />}
+              title={ownProduct ? 'Variantes e imágenes' : 'Elige las variantes que ofrecerás'}
+              description={
+                ownProduct
+                  ? 'Define las opciones de tu producto (talla, color…) y sube fotos claras. La primera imagen será la principal.'
+                  : 'Marca las variantes de esta ficha que vas a vender. En el siguiente paso fijas tu precio y tu SKU.'
+              }
+            />
+            <p className="flex items-center gap-2 pl-[52px] text-steel">
+              <span className="font-medium text-obsidian">{product.name}</span>
+              <ProductStatusBadge status={product.status} />
             </p>
           </div>
 
@@ -403,165 +524,203 @@ export function ProductWizard({
           ) : (
             <fieldset className="space-y-2">
               <legend className="sr-only">Variantes disponibles</legend>
-              {product.variants.filter((v) => v.isActive).length === 0 ? (
+              {activeVariants.length === 0 ? (
                 <EmptyState title="Esta ficha no tiene variantes activas" />
               ) : (
-                product.variants
-                  .filter((v) => v.isActive)
-                  .map((v) => (
-                    <label
-                      key={v.id}
-                      className="flex min-h-11 items-center gap-3 rounded-input border border-cloud bg-snow px-4 py-2"
-                    >
-                      <input
-                        type="checkbox"
-                        className="size-5 accent-obsidian"
-                        checked={chosen.has(v.id) || Boolean(listings[v.id])}
-                        disabled={Boolean(listings[v.id])}
-                        onChange={(e) => {
-                          const next = new Set(chosen);
-                          if (e.target.checked) next.add(v.id);
-                          else next.delete(v.id);
-                          setChosen(next);
-                        }}
-                      />
-                      <span>{describeAttributes(v.attributes)}</span>
-                      {listings[v.id] ? (
-                        <span className="text-[13px] text-fog">(ya tienes una oferta)</span>
-                      ) : null}
-                    </label>
-                  ))
+                activeVariants.map((v) => (
+                  <label
+                    key={v.id}
+                    className="flex min-h-11 cursor-pointer items-center gap-3 rounded-input border border-cloud bg-snow px-4 py-2 has-[:checked]:border-forest has-[:checked]:bg-lime-wash"
+                  >
+                    <input
+                      type="checkbox"
+                      className="size-5 accent-forest"
+                      checked={chosen.has(v.id) || Boolean(listings[v.id])}
+                      disabled={Boolean(listings[v.id])}
+                      onChange={(e) => {
+                        const next = new Set(chosen);
+                        if (e.target.checked) next.add(v.id);
+                        else next.delete(v.id);
+                        setChosen(next);
+                      }}
+                    />
+                    <span>{describeAttributes(v.attributes)}</span>
+                    {listings[v.id] ? (
+                      <span className="text-[13px] text-fog">(ya tienes una oferta)</span>
+                    ) : null}
+                  </label>
+                ))
               )}
             </fieldset>
           )}
 
-          <div className="flex flex-wrap justify-between gap-3">
-            <Button variant="secondary" onClick={() => setStep(0)} disabled={pending}>
-              Volver
-            </Button>
+          {ownProduct ? (
+            <ul
+              aria-label="Requisitos para continuar"
+              className="flex flex-wrap gap-x-6 gap-y-1 text-[13px]"
+            >
+              {(
+                [
+                  [activeVariants.length > 0, 'Al menos una variante (o «Producto sin variantes»)'],
+                  [
+                    product.media.length > 0,
+                    `Al menos una imagen (hasta ${CATALOG_LIMITS.maxImagesPerProduct}, máx. 5 MB, JPEG, PNG o WebP)`,
+                  ],
+                ] as [boolean, string][]
+              ).map(([ok, text]) => (
+                <li
+                  key={text}
+                  className={`flex items-center gap-1.5 ${ok ? 'text-ok-fg' : 'text-fog'}`}
+                >
+                  {ok ? (
+                    <CircleCheck className="size-4" aria-hidden="true" />
+                  ) : (
+                    <Info className="size-4" aria-hidden="true" />
+                  )}
+                  {text}
+                  <span className="sr-only">{ok ? ' (listo)' : ' (pendiente)'}</span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
+          <div className={footerClasses}>
+            {back(0)}
             <Button
               onClick={() => setStep(2)}
               disabled={
                 ownProduct
-                  ? product.variants.filter((v) => v.isActive).length === 0 ||
-                    product.media.length === 0
+                  ? activeVariants.length === 0 || product.media.length === 0
                   : variantsToOffer.length === 0
               }
             >
               Continuar
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
-          {ownProduct && (product.variants.length === 0 || product.media.length === 0) ? (
-            <p className="text-[13px] text-fog">
-              Para continuar agrega al menos una variante (o «producto sin variantes») y una imagen
-              (máx. {CATALOG_LIMITS.maxImagesPerProduct}, 5 MB, JPEG/PNG/WebP).
-            </p>
-          ) : null}
         </section>
       ) : null}
 
       {step === 2 && product ? (
-        <form noValidate onSubmit={saveListings} className="space-y-5">
-          <div>
-            <h2 className="text-xl font-semibold">Precio y SKU</h2>
-            <p className="mt-1 text-steel">
-              El SKU es tu código interno (único en tu comercio). Los precios son en soles (PEN),
-              con IGV incluido si corresponde.
-            </p>
-          </div>
+        <form noValidate onSubmit={saveListings} className="space-y-6">
+          <SectionHeading
+            icon={<Tag />}
+            title="Precio y SKU"
+            description="Fija cuánto cobrarás por cada variante. El SKU es tu código interno para ubicarla (no se repite en tu negocio). Los precios son en soles (S/), con IGV incluido si corresponde."
+          />
           {variantsToOffer.map((v) => {
             const l = listings[v.id];
             return (
-              <fieldset key={v.id} className="rounded-panel border border-cloud bg-snow p-4">
+              <fieldset key={v.id} className="rounded-panel border border-cloud bg-snow p-4 sm:p-5">
                 <legend className="px-1 text-sm font-medium">
                   {describeAttributes(v.attributes)}
                 </legend>
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-5 sm:grid-cols-2">
                   <TextField
                     label="SKU"
                     name={`sku-${v.id}`}
                     required
                     maxLength={40}
+                    leading={<Barcode />}
+                    placeholder="Ej.: MOC-AZUL-M"
+                    hint="Una combinación corta de letras y números que solo tú usas."
                     defaultValue={l?.sellerSku ?? ''}
                     disabled={l ? l.status !== 'DRAFT' && l.status !== 'REJECTED' : false}
                     error={fieldError(error, 'sellerSku')}
                   />
                   <TextField
-                    label="Precio (S/)"
+                    label="Precio de venta"
                     name={`price-${v.id}`}
                     required
                     inputMode="decimal"
+                    leading="S/"
                     placeholder="59,90"
                     defaultValue={
                       l ? (Number(l.priceMinor) / 100).toFixed(2).replace('.', ',') : ''
                     }
-                    hint={l ? `Actual: ${formatMinor(l.priceMinor)}` : undefined}
+                    hint={
+                      l
+                        ? `Precio actual: ${formatMinor(l.priceMinor)}`
+                        : 'Lo que paga el comprador, en soles.'
+                    }
                     error={fieldError(error, `price-${v.id}`)}
                   />
                 </div>
               </fieldset>
             );
           })}
-          <div className="flex flex-wrap justify-between gap-3">
-            <Button variant="secondary" onClick={() => setStep(1)} disabled={pending}>
-              Volver
-            </Button>
+          <div className={footerClasses}>
+            {back(1)}
             <Button type="submit" loading={pending}>
               Guardar y continuar
+              <ArrowRight className="size-4" aria-hidden="true" />
             </Button>
           </div>
         </form>
       ) : null}
 
       {step === 3 && product ? (
-        <form noValidate onSubmit={saveStock} className="space-y-5">
-          <div>
-            <h2 className="text-xl font-semibold">Inventario inicial</h2>
-            <p className="mt-1 text-steel">
-              {catalogMode
-                ? 'Opcional: tu producto se muestra en la tienda aunque no cargues stock. Puedes llevar el inventario más adelante.'
-                : 'Opcional ahora: sin stock tu oferta no será visible en la tienda. Puedes cargarlo luego en Inventario.'}
-            </p>
-          </div>
+        <form noValidate onSubmit={saveStock} className="space-y-6">
+          <SectionHeading
+            icon={<Warehouse />}
+            title="Inventario inicial"
+            description={
+              catalogMode
+                ? 'Es opcional: tu producto se muestra en la tienda aunque no cargues stock. Puedes llevar el inventario más adelante.'
+                : 'Indica cuántas unidades tienes. Sin stock tu producto no se verá en la tienda; también puedes cargarlo después en Inventario.'
+            }
+          />
           {activeWarehouses.length === 0 ? (
             <Alert tone="warn" title="Aún no tienes almacenes">
               Crea un almacén en{' '}
               <Link href="/warehouses" className="underline">
                 Almacenes
               </Link>{' '}
-              y vuelve aquí; o salta este paso.
+              y vuelve aquí, o salta este paso.
             </Alert>
           ) : (
             <>
-              <SelectField label="Almacén" name="warehouseId" required>
+              <SelectField
+                label="Almacén"
+                name="warehouseId"
+                required
+                leading={<Warehouse />}
+                hint="El lugar donde guardas estas unidades."
+              >
                 {activeWarehouses.map((w) => (
                   <option key={w.id} value={w.id}>
                     {w.name}
                   </option>
                 ))}
               </SelectField>
-              {variantsToOffer.map((v) => (
-                <TextField
-                  key={v.id}
-                  label={`Unidades — ${describeAttributes(v.attributes)} (SKU ${listings[v.id]?.sellerSku ?? '—'})`}
-                  name={`qty-${v.id}`}
-                  type="number"
-                  min={0}
-                  step={1}
-                  defaultValue={0}
-                />
-              ))}
+              <div className="grid gap-5 sm:grid-cols-2">
+                {variantsToOffer.map((v) => (
+                  <TextField
+                    key={v.id}
+                    label={`Unidades de ${describeAttributes(v.attributes)}`}
+                    name={`qty-${v.id}`}
+                    type="number"
+                    min={0}
+                    step={1}
+                    leading={<Boxes />}
+                    hint={`SKU ${listings[v.id]?.sellerSku ?? '—'}`}
+                    defaultValue={0}
+                  />
+                ))}
+              </div>
             </>
           )}
-          <div className="flex flex-wrap justify-between gap-3">
-            <Button variant="secondary" onClick={() => setStep(2)} disabled={pending}>
-              Volver
-            </Button>
+          <div className={footerClasses}>
+            {back(2)}
             {activeWarehouses.length === 0 ? (
-              <Button onClick={() => setStep(4)}>Saltar este paso</Button>
+              <Button onClick={() => setStep(4)}>
+                Saltar este paso
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
             ) : (
               <Button type="submit" loading={pending}>
                 Guardar y continuar
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Button>
             )}
           </div>
@@ -569,13 +728,20 @@ export function ProductWizard({
       ) : null}
 
       {step === 4 && product ? (
-        <section aria-labelledby="paso-revisar" className="space-y-5">
-          <h2 id="paso-revisar" className="text-xl font-semibold">
-            {directPublish ? 'Revisa y publica' : 'Revisa y envía a moderación'}
-          </h2>
+        <section aria-labelledby="paso-revisar" className="space-y-6">
+          <SectionHeading
+            id="paso-revisar"
+            icon={<Rocket />}
+            title={directPublish ? 'Revisa y publica' : 'Revisa y envía a moderación'}
+            description={
+              directPublish
+                ? 'Último vistazo: confirma que todo esté bien. Al publicar, tu producto aparece de inmediato en la tienda.'
+                : 'Último vistazo: confirma que todo esté bien. Después lo enviamos a la plataforma para su revisión.'
+            }
+          />
           <dl className="divide-y divide-cloud rounded-panel border border-cloud bg-snow">
             <Row
-              label="Ficha"
+              label="Producto"
               value={
                 <span className="flex items-center gap-2">
                   {product.name} <ProductStatusBadge status={product.status} />
@@ -591,25 +757,24 @@ export function ProductWizard({
                 value={
                   listings[v.id]
                     ? `SKU ${listings[v.id]!.sellerSku} · ${formatMinor(listings[v.id]!.priceMinor)}${catalogMode ? '' : ` · ${listings[v.id]!.stock.available} unidades`}`
-                    : 'Sin oferta creada (vuelve al paso 3)'
+                    : 'Sin precio definido (vuelve al paso 3)'
                 }
               />
             ))}
           </dl>
           <Alert tone="info">
             {directPublish
-              ? 'Al publicar, tu producto se muestra de inmediato en la tienda. Puedes pausarlo o cambiar su precio cuando quieras.'
-              : 'La plataforma revisa la ficha y cada oferta. Mientras no estén aprobadas no se muestran a compradores. Un comercio suspendido no puede enviar publicaciones.'}
+              ? 'Puedes pausar el producto o cambiar su precio cuando quieras desde «Productos».'
+              : 'La plataforma revisa el producto y cada precio. Mientras no estén aprobados no se muestran a los compradores. Un negocio suspendido no puede enviar productos.'}
           </Alert>
-          <div className="flex flex-wrap justify-between gap-3">
-            <Button variant="secondary" onClick={() => setStep(3)} disabled={pending}>
-              Volver
-            </Button>
+          <div className={footerClasses}>
+            {back(3)}
             <Button
               onClick={submitAll}
               loading={pending}
               disabled={variantsToOffer.some((v) => !listings[v.id])}
             >
+              <Rocket className="size-4" aria-hidden="true" />
               {directPublish ? 'Publicar ahora' : 'Enviar a moderación'}
             </Button>
           </div>
@@ -667,14 +832,15 @@ function ExistingProductPicker({
         label="Buscar en el catálogo"
         value={q}
         onChange={(e) => setQ(e.target.value)}
+        leading={<Search />}
         placeholder="Nombre o marca del producto"
-        hint="Solo aparecen fichas ya aprobadas. Crearás tu propia oferta (precio, SKU y stock) sobre ellas."
+        hint="Solo aparecen productos ya aprobados. Tú agregas tu propio precio, SKU y stock."
       />
       {error ? <Alert tone="err">{error.message}</Alert> : null}
       {results && results.length === 0 ? (
         <EmptyState
-          title="No encontramos fichas con ese nombre"
-          description="Prueba con otros términos o crea una ficha nueva."
+          title="No encontramos productos con ese nombre"
+          description="Prueba con otros términos o crea un producto nuevo."
         />
       ) : null}
       {results?.length ? (
@@ -689,7 +855,7 @@ function ExistingProductPicker({
                 </span>
               </span>
               <Button size="sm" variant="secondary" disabled={pending} onClick={() => onPick(p.id)}>
-                Usar esta ficha
+                Usar este producto
               </Button>
             </li>
           ))}

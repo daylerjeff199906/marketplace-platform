@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { ApiError } from '@marketplace/api-client';
 import {
   Alert,
@@ -7,7 +6,8 @@ import {
   PageHeader,
   Pagination,
   DataTable,
-  buttonClasses,
+  FilterBar,
+  FilterInput,
 } from '@marketplace/ui';
 import { buildHref, requireAdmin, serverApi } from '../../../lib/api';
 
@@ -44,44 +44,22 @@ export default async function AuditPage({ searchParams }: { searchParams: Search
         title="Auditoría"
         description="Registro inmutable de acciones sensibles. No se puede editar ni borrar."
       />
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div>
-          <label htmlFor="action" className="mb-1 block text-sm font-medium">
-            Acción (prefijo)
-          </label>
-          <input
-            id="action"
-            name="action"
-            defaultValue={sp.action ?? ''}
-            placeholder="merchant."
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          />
-        </div>
-        <div>
-          <label htmlFor="resourceType" className="mb-1 block text-sm font-medium">
-            Tipo de recurso
-          </label>
-          <input
-            id="resourceType"
-            name="resourceType"
-            defaultValue={sp.resourceType ?? ''}
-            placeholder="Merchant"
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          />
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {sp.action || sp.resourceType ? (
-          <Link href="/audit" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={sp.action || sp.resourceType ? '/audit' : undefined}>
+        <FilterInput
+          name="action"
+          label="Acción (prefijo)"
+          placeholder="Acción, ej. merchant."
+          defaultValue={sp.action}
+          className="w-44"
+        />
+        <FilterInput
+          name="resourceType"
+          label="Tipo de recurso"
+          placeholder="Recurso, ej. Merchant"
+          defaultValue={sp.resourceType}
+          className="w-44"
+        />
+      </FilterBar>
       <DataTable
         caption="Registro de auditoría"
         rows={result.data}

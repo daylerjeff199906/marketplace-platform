@@ -6,7 +6,7 @@ import { ProductWizard } from '../../../../components/product-wizard';
 import { getConfig, requireMerchant, serverApi } from '../../../../lib/api';
 import { flattenCategories } from '../../../../lib/catalog';
 
-export const metadata: Metadata = { title: 'Nueva publicación' };
+export const metadata: Metadata = { title: 'Nuevo producto' };
 
 type SearchParams = Promise<{ productId?: string }>;
 
@@ -16,13 +16,13 @@ export default async function NewProductPage({ searchParams }: { searchParams: S
   const config = await getConfig();
   const header = (
     <PageHeader
-      title="Nueva publicación"
+      title="Nuevo producto"
       description={
         config?.catalogModeration === 'off'
           ? 'Describe el producto, sube sus imágenes, ponle precio y publícalo: se mostrará de inmediato en la tienda.'
           : 'Describe el producto, sube sus imágenes, define precio y stock y envíalo a moderación.'
       }
-      breadcrumb={[{ label: 'Publicaciones', href: '/products' }, { label: 'Nueva' }]}
+      breadcrumb={[{ label: 'Productos', href: '/products' }, { label: 'Nueva' }]}
     />
   );
 
@@ -30,10 +30,10 @@ export default async function NewProductPage({ searchParams }: { searchParams: S
     return (
       <>
         {header}
-        <Alert tone="warn" title="No puedes crear publicaciones">
+        <Alert tone="warn" title="No puedes crear productos">
           {merchant.status !== 'APPROVED'
             ? 'Tu comercio debe estar aprobado y activo.'
-            : 'Tu rol no permite crear publicaciones; pide a un gerente o al propietario que lo haga.'}
+            : 'Tu rol no permite crear productos; pide a un gerente o al propietario que lo haga.'}
         </Alert>
       </>
     );

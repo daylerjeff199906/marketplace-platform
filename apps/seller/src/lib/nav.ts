@@ -6,7 +6,7 @@ export const SELLER_NAV: NavGroup[] = [
   {
     label: 'Catálogo',
     items: [
-      { href: '/products', label: 'Publicaciones' },
+      { href: '/products', label: 'Productos' },
       { href: '/products/bulk', label: 'Carga masiva' },
       { href: '/inventory', label: 'Inventario' },
       { href: '/warehouses', label: 'Almacenes' },

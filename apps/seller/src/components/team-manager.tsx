@@ -144,8 +144,8 @@ export function TeamManager({
           ]}
         />
         <p className="mt-3 text-[13px] text-fog">
-          Gerente: publicaciones, inventario, pedidos, envíos y datos financieros. Personal de
-          bodega: inventario y pedidos, sin datos financieros ni equipo.
+          Gerente: productos, inventario, pedidos, envíos y datos financieros. Personal de bodega:
+          inventario y pedidos, sin datos financieros ni equipo.
         </p>
       </section>
 

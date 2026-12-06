@@ -171,6 +171,30 @@ export class SellerCatalogController {
   }
 
   @MerchantScoped(P.CATALOG_WRITE)
+  @Post('products/:id/archive')
+  @HttpCode(200)
+  archiveProduct(
+    @CurrentAuth() auth: AuthContext,
+    @CurrentMerchant() ctx: MerchantContext,
+    @Param('id', uuid) id: string,
+    @Meta() meta: RequestMeta,
+  ): Promise<ProductDto> {
+    return this.products.archive(auth, ctx, id, meta);
+  }
+
+  @MerchantScoped(P.CATALOG_WRITE)
+  @Delete('products/:id')
+  @HttpCode(204)
+  deleteProduct(
+    @CurrentAuth() auth: AuthContext,
+    @CurrentMerchant() ctx: MerchantContext,
+    @Param('id', uuid) id: string,
+    @Meta() meta: RequestMeta,
+  ): Promise<void> {
+    return this.products.remove(auth, ctx, id, meta);
+  }
+
+  @MerchantScoped(P.CATALOG_WRITE)
   @Delete('products/:id/variants/:variantId')
   deleteVariant(
     @CurrentAuth() auth: AuthContext,

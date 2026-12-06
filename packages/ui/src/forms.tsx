@@ -70,20 +70,51 @@ const describedBy = (id: string, error?: string, hint?: string) =>
   error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
 export interface TextFieldProps
-  extends FieldShellProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'required'> {}
+  extends FieldShellProps, Omit<InputHTMLAttributes<HTMLInputElement>, 'required'> {
+  /** Adorno al inicio del campo: un ícono (Lucide) o un texto corto como «S/». */
+  leading?: ReactNode;
+}
 
-export function TextField({ label, error, hint, required, className, ...rest }: TextFieldProps) {
+/** Contenedor del adorno inicial; el campo reserva espacio con `pl-10`. */
+function Leading({ children }: { children: ReactNode }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-y-0 left-0 flex w-10 items-center justify-center text-[14px] font-medium text-fog [&>svg]:size-[18px]"
+    >
+      {children}
+    </span>
+  );
+}
+
+export function TextField({
+  label,
+  error,
+  hint,
+  required,
+  className,
+  leading,
+  ...rest
+}: TextFieldProps) {
   const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} required={required}>
-      <input
-        id={id}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, error, hint)}
-        className={clsx(controlClasses, error ? 'border-err-fg' : 'border-mist', className)}
-        {...rest}
-      />
+      <div className="relative">
+        {leading ? <Leading>{leading}</Leading> : null}
+        <input
+          id={id}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={clsx(
+            controlClasses,
+            leading && 'pl-10',
+            error ? 'border-err-fg' : 'border-mist',
+            className,
+          )}
+          {...rest}
+        />
+      </div>
     </FieldShell>
   );
 }
@@ -94,6 +125,7 @@ export function PasswordField({
   hint,
   required,
   className,
+  leading: _leading,
   ...rest
 }: TextFieldProps) {
   const id = useId();
@@ -156,7 +188,10 @@ export function TextareaField({
 }
 
 export interface SelectFieldProps
-  extends FieldShellProps, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'required'> {}
+  extends FieldShellProps, Omit<SelectHTMLAttributes<HTMLSelectElement>, 'required'> {
+  /** Ícono (Lucide) al inicio del campo. */
+  leading?: ReactNode;
+}
 
 export function SelectField({
   label,
@@ -165,21 +200,30 @@ export function SelectField({
   required,
   className,
   children,
+  leading,
   ...rest
 }: SelectFieldProps) {
   const id = useId();
   return (
     <FieldShell id={id} label={label} error={error} hint={hint} required={required}>
-      <select
-        id={id}
-        required={required}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(id, error, hint)}
-        className={clsx(controlClasses, error ? 'border-err-fg' : 'border-mist', className)}
-        {...rest}
-      >
-        {children}
-      </select>
+      <div className="relative">
+        {leading ? <Leading>{leading}</Leading> : null}
+        <select
+          id={id}
+          required={required}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy(id, error, hint)}
+          className={clsx(
+            controlClasses,
+            leading && 'pl-10',
+            error ? 'border-err-fg' : 'border-mist',
+            className,
+          )}
+          {...rest}
+        >
+          {children}
+        </select>
+      </div>
     </FieldShell>
   );
 }

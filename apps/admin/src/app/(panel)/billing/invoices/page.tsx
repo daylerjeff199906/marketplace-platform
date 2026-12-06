@@ -15,7 +15,10 @@ import {
   PageHeader,
   Pagination,
   StatusBadge,
-  buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { RetryInvoiceButton } from '../../../../components/fiscal-actions';
 import { buildHref, can, requireAdmin, serverApi } from '../../../../lib/api';
@@ -23,7 +26,6 @@ import { buildHref, can, requireAdmin, serverApi } from '../../../../lib/api';
 export const metadata: Metadata = { title: 'Comprobantes' };
 
 type SearchParams = Promise<{ status?: string; type?: string; q?: string; page?: string }>;
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
 const TONES: Record<InvoiceStatus, 'ok' | 'warn' | 'err' | 'info'> = {
@@ -70,63 +72,21 @@ export default async function InvoicesPage({ searchParams }: { searchParams: Sea
       >
         {provider.note}
       </Alert>
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[200px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="N.º de pedido, receptor o RUC"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {Object.entries(INVOICE_STATUS_LABELS).map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="type" className="mb-1 block text-sm font-medium">
-            Tipo
-          </label>
-          <select id="type" name="type" defaultValue={sp.type ?? ''} className={selectClasses}>
-            <option value="">Todos</option>
-            {Object.entries(FISCAL_DOC_LABELS).map(([k, l]) => (
-              <option key={k} value={k}>
-                {l}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/billing/invoices" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/billing/invoices' : undefined}>
+        <FilterSearch placeholder="Buscar por n.º de pedido, receptor o RUC" defaultValue={sp.q} />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(INVOICE_STATUS_LABELS)}
+        />
+        <FilterSelect
+          name="type"
+          label="Tipo"
+          defaultValue={sp.type}
+          options={optionsFrom(FISCAL_DOC_LABELS)}
+        />
+      </FilterBar>
       <DataTable<AdminInvoiceDto>
         caption="Comprobantes"
         rows={result.data}

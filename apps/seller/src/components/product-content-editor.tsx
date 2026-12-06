@@ -1,12 +1,16 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { Archive, Trash2 } from 'lucide-react';
 import { createApiClient, type ApiError } from '@marketplace/api-client';
 import type { ProductDto } from '@marketplace/contracts';
 import {
   Alert,
   Button,
+  ConfirmDialog,
   ProductStatusBadge,
+  SectionHeading,
   SelectField,
   TextField,
   TextareaField,
@@ -26,10 +30,14 @@ export function ProductContentEditor({
   brands: { id: string; name: string }[];
 }) {
   const api = createApiClient({ app: 'seller' });
+  const router = useRouter();
   const [product, setProduct] = useState(initial);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<'archive' | 'delete' | null>(null);
+  const [dialogError, setDialogError] = useState<string | null>(null);
+  const archived = product.status === 'ARCHIVED';
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -71,6 +79,33 @@ export function ProductContentEditor({
     }
   }
 
+  function closeConfirm() {
+    setConfirming(null);
+    setDialogError(null);
+  }
+
+  async function confirmAction() {
+    if (!confirming) return;
+    setPending(true);
+    setDialogError(null);
+    try {
+      if (confirming === 'archive') {
+        setProduct(await api.seller.archiveProduct(product.id));
+        setNotice('Producto archivado: ya no se muestra en la tienda.');
+        setConfirming(null);
+        router.refresh();
+      } else {
+        await api.seller.deleteProduct(product.id);
+        router.push('/products');
+        router.refresh();
+      }
+    } catch (err) {
+      setDialogError(toApiError(err).message);
+    } finally {
+      setPending(false);
+    }
+  }
+
   return (
     <section
       aria-labelledby="ficha"
@@ -89,6 +124,11 @@ export function ProductContentEditor({
           ? ' Cambiar nombre, descripción, categoría, marca o imágenes la devuelve a moderación.'
           : ''}
       </p>
+      {archived ? (
+        <Alert tone="warn" title="Este producto está archivado">
+          Ya no se muestra en la tienda y no admite cambios. Su historial de ventas se conserva.
+        </Alert>
+      ) : null}
       {product.status === 'REJECTED' && product.statusReason ? (
         <Alert tone="err" title="La plataforma rechazó esta ficha">
           {product.statusReason}
@@ -147,7 +187,7 @@ export function ProductContentEditor({
           error={fieldError(error, 'description')}
         />
         <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={pending}>
+          <Button type="submit" loading={pending} disabled={archived}>
             Guardar ficha
           </Button>
           {product.status === 'DRAFT' || product.status === 'REJECTED' ? (
@@ -160,6 +200,78 @@ export function ProductContentEditor({
 
       <VariantEditor product={product} onChange={setProduct} />
       <MediaManager product={product} onChange={setProduct} />
+
+      <section aria-labelledby="peligro" className="space-y-4 border-t border-cloud pt-6">
+        <SectionHeading
+          as="h3"
+          id="peligro"
+          icon={<Archive />}
+          title="Retirar o eliminar"
+          description="Archiva el producto para sacarlo de la tienda conservando su historial, o elimínalo por completo si nunca se vendió."
+        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="space-y-2 rounded-panel border border-cloud p-4">
+            <p className="font-medium">Archivar</p>
+            <p className="text-[13px] text-steel">
+              Deja de mostrarse en la tienda. Los pedidos, el stock y los reportes siguen intactos.
+              No se puede volver a publicar.
+            </p>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={archived || pending}
+              onClick={() => setConfirming('archive')}
+            >
+              <Archive className="size-4" aria-hidden="true" />
+              {archived ? 'Ya está archivado' : 'Archivar producto'}
+            </Button>
+          </div>
+          <div className="space-y-2 rounded-panel border border-err-fg/30 p-4">
+            <p className="font-medium text-err-fg">Eliminar definitivamente</p>
+            <p className="text-[13px] text-steel">
+              Borra la ficha, sus variantes e imágenes. Solo es posible si nunca tuvo ofertas, stock
+              ni ventas; si no, archívalo.
+            </p>
+            <Button
+              variant="danger"
+              size="sm"
+              disabled={pending}
+              onClick={() => setConfirming('delete')}
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              Eliminar producto
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      <ConfirmDialog
+        open={confirming === 'archive'}
+        onClose={closeConfirm}
+        onConfirm={() => void confirmAction()}
+        title="¿Archivar este producto?"
+        description={`«${product.name}» dejará de mostrarse en la tienda.`}
+        confirmLabel="Sí, archivar"
+        tone="neutral"
+        pending={pending}
+        error={dialogError}
+      >
+        <p>El historial de ventas, el stock y los reportes se conservan.</p>
+        <p>Un producto archivado no se puede volver a publicar.</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={confirming === 'delete'}
+        onClose={closeConfirm}
+        onConfirm={() => void confirmAction()}
+        title="¿Eliminar definitivamente?"
+        description={`Se borrará «${product.name}» con sus variantes e imágenes.`}
+        confirmLabel="Sí, eliminar"
+        pending={pending}
+        error={dialogError}
+      >
+        <p>Esta acción no se puede deshacer.</p>
+        <p>Si el producto ya tuvo ofertas, stock o ventas no se podrá eliminar: archívalo.</p>
+      </ConfirmDialog>
     </section>
   );
 }

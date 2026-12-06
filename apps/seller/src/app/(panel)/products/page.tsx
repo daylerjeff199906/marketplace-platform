@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { Pencil } from 'lucide-react';
 import {
   LISTING_STATUS_LABELS,
   PRODUCT_STATUS_LABELS,
@@ -16,15 +17,18 @@ import {
   ProductStatusBadge,
   StockBadge,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { buildHref, attrs, money, Thumb } from '../../../lib/catalog';
-import { requireMerchant, serverApi } from '../../../lib/api';
+import { ProductPreview } from '../../../components/product-preview';
+import { STOREFRONT_URL, requireMerchant, serverApi } from '../../../lib/api';
 
-export const metadata: Metadata = { title: 'Publicaciones' };
+export const metadata: Metadata = { title: 'Productos' };
 
 type SearchParams = Promise<{ view?: string; status?: string; q?: string; page?: string }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 export default async function ProductsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
@@ -57,12 +61,12 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
 
   const header = (
     <PageHeader
-      title="Publicaciones"
+      title="Productos"
       description="Una ficha describe el artículo; tu oferta define el precio, el SKU y el stock con el que vendes."
       actions={
         canWrite && approved ? (
           <Link href="/products/new" className={buttonClasses('primary')}>
-            Nueva publicación
+            Nuevo producto
           </Link>
         ) : undefined
       }
@@ -72,56 +76,48 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const notApproved = !approved ? (
     <Alert tone="warn" title="Tu comercio no está activo" className="mb-4">
       {merchant.status === 'SUSPENDED'
-        ? 'Mientras esté suspendido no puedes crear publicaciones nuevas; sí puedes pausar ofertas y mover stock.'
+        ? 'Mientras esté suspendido no puedes crear productos nuevos; sí puedes pausar ofertas y mover stock.'
         : 'Podrás publicar cuando la plataforma apruebe tu comercio.'}
     </Alert>
   ) : null;
 
   const filterForm = (statusLabels: Record<string, string>) => (
-    <form
-      method="get"
-      role="search"
-      className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
+    <FilterBar
+      hidden={{ view }}
+      clearHref={hasFilters ? buildHref('/products', { view }) : undefined}
     >
-      <input type="hidden" name="view" value={view} />
-      <div className="min-w-[220px] flex-1">
-        <label htmlFor="q" className="mb-1 block text-sm font-medium">
-          Buscar
-        </label>
-        <input
-          id="q"
-          name="q"
-          defaultValue={sp.q ?? ''}
-          placeholder={view === 'offers' ? 'SKU o nombre del producto' : 'Nombre de la ficha'}
-          className={`${selectClasses} w-full`}
-        />
-      </div>
-      <div>
-        <label htmlFor="status" className="mb-1 block text-sm font-medium">
-          Estado
-        </label>
-        <select id="status" name="status" defaultValue={sp.status ?? ''} className={selectClasses}>
-          <option value="">Todos</option>
-          {Object.entries(statusLabels).map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </div>
-      <button type="submit" className={buttonClasses('primary')}>
-        Filtrar
-      </button>
-      {hasFilters ? (
-        <Link href={buildHref('/products', { view })} className={buttonClasses('ghost')}>
-          Limpiar
-        </Link>
-      ) : null}
-    </form>
+      <FilterSearch
+        placeholder={
+          view === 'offers'
+            ? 'Buscar por SKU o nombre del producto'
+            : 'Buscar por nombre de la ficha'
+        }
+        defaultValue={sp.q}
+      />
+      <FilterSelect
+        name="status"
+        label="Estado"
+        defaultValue={sp.status}
+        options={optionsFrom(statusLabels)}
+      />
+    </FilterBar>
   );
 
   if (view === 'products') {
-    const result = await api.seller.products({ page, pageSize: 20, status: sp.status, q: sp.q });
+    const [result, ownListings] = await Promise.all([
+      api.seller.products({ page, pageSize: 20, status: sp.status, q: sp.q }),
+      api.seller.listings({ pageSize: 100 }),
+    ]);
+    // La edición vive en la ficha de la oferta: se abre por la primera oferta de la ficha;
+    // un borrador o rechazado sin ofertas continúa en el asistente.
+    const listingByVariant = new Map(ownListings.data.map((l) => [l.variantId, l.id]));
+    const editHref = (p: ProductDto): string | null => {
+      const listingId = p.variants.map((v) => listingByVariant.get(v.id)).find(Boolean);
+      if (listingId) return `/products/${listingId}/edit`;
+      return canWrite && approved && (p.status === 'DRAFT' || p.status === 'REJECTED')
+        ? `/products/new?productId=${p.id}`
+        : null;
+    };
     return (
       <>
         {header}
@@ -132,10 +128,11 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
           caption="Fichas de producto propias"
           rows={result.data}
           rowKey={(p) => p.id}
+          rowHref={editHref}
           empty={
             <EmptyState
               title={hasFilters ? 'Ninguna ficha coincide' : 'Aún no creaste fichas de producto'}
-              description="Una ficha nueva se crea desde «Nueva publicación»."
+              description="Una ficha nueva se crea desde «Nuevo producto»."
             />
           }
           columns={[
@@ -173,17 +170,46 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
             {
               key: 'actions',
               header: 'Acciones',
-              cell: (p) =>
-                canWrite && (p.status === 'DRAFT' || p.status === 'REJECTED') && approved ? (
-                  <Link
-                    href={`/products/new?productId=${p.id}`}
-                    className={buttonClasses('secondary', 'sm')}
-                  >
-                    Continuar
-                  </Link>
-                ) : (
-                  <span className="text-[13px] text-fog">—</span>
-                ),
+              interactive: true,
+              cell: (p) => {
+                const href = editHref(p);
+                const listing = ownListings.data.find((l) =>
+                  p.variants.some((v) => v.id === l.variantId),
+                );
+                return (
+                  <span className="flex items-center gap-2">
+                    <ProductPreview
+                      productId={p.id}
+                      productName={p.name}
+                      slug={p.slug}
+                      editHref={href}
+                      storefrontUrl={STOREFRONT_URL}
+                      offer={
+                        listing
+                          ? {
+                              priceMinor: listing.priceMinor,
+                              status: listing.status,
+                              sellerSku: listing.sellerSku,
+                              variantAttributes: listing.variantAttributes,
+                              available: listing.stock.available,
+                              visible: listing.status === 'ACTIVE' && listing.blockers.length === 0,
+                            }
+                          : null
+                      }
+                    />
+                    {href ? (
+                      <Link
+                        href={href}
+                        aria-label={`${href.includes('/edit') ? 'Editar' : 'Continuar'} ${p.name}`}
+                        title={href.includes('/edit') ? 'Editar' : 'Continuar'}
+                        className={buttonClasses('secondary', 'sm')}
+                      >
+                        <Pencil className="size-4" aria-hidden="true" />
+                      </Link>
+                    ) : null}
+                  </span>
+                );
+              },
             },
           ]}
         />
@@ -208,18 +234,19 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
         caption="Mis ofertas"
         rows={result.data}
         rowKey={(l) => l.id}
+        rowHref={(l) => `/products/${l.id}/edit`}
         empty={
           <EmptyState
             title={hasFilters ? 'Ninguna oferta coincide con los filtros' : 'Aún no tienes ofertas'}
             description={
               hasFilters
                 ? 'Prueba con otros criterios o limpia los filtros.'
-                : 'Crea tu primera publicación: una ficha de producto, su precio y su stock.'
+                : 'Crea tu primer producto: una ficha de producto, su precio y su stock.'
             }
             action={
               !hasFilters && canWrite && approved ? (
                 <Link href="/products/new" className={buttonClasses('primary')}>
-                  Nueva publicación
+                  Nuevo producto
                 </Link>
               ) : undefined
             }
@@ -272,10 +299,33 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
           {
             key: 'actions',
             header: 'Acciones',
+            interactive: true,
             cell: (l) => (
-              <Link href={`/products/${l.id}/edit`} className={buttonClasses('secondary', 'sm')}>
-                Gestionar
-              </Link>
+              <span className="flex items-center gap-2">
+                <ProductPreview
+                  productId={l.product.id}
+                  productName={l.product.name}
+                  slug={l.product.slug}
+                  editHref={`/products/${l.id}/edit`}
+                  storefrontUrl={STOREFRONT_URL}
+                  offer={{
+                    priceMinor: l.priceMinor,
+                    status: l.status,
+                    sellerSku: l.sellerSku,
+                    variantAttributes: l.variantAttributes,
+                    available: l.stock.available,
+                    visible: l.status === 'ACTIVE' && l.blockers.length === 0,
+                  }}
+                />
+                <Link
+                  href={`/products/${l.id}/edit`}
+                  aria-label={`Editar ${l.product.name}`}
+                  title="Editar"
+                  className={buttonClasses('secondary', 'sm')}
+                >
+                  <Pencil className="size-4" aria-hidden="true" />
+                </Link>
+              </span>
             ),
           },
         ]}

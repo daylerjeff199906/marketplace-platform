@@ -9,7 +9,7 @@ import { ProductContentEditor } from '../../../../../components/product-content-
 import { getConfig, requireMerchant, serverApi } from '../../../../../lib/api';
 import { attrs, flattenCategories, Thumb } from '../../../../../lib/catalog';
 
-export const metadata: Metadata = { title: 'Editar publicación' };
+export const metadata: Metadata = { title: 'Editar producto' };
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -43,7 +43,7 @@ export default async function EditListingPage({ params }: Props) {
       <PageHeader
         title={listing.product.name}
         description={`${attrs(listing.variantAttributes)} · SKU ${listing.sellerSku}`}
-        breadcrumb={[{ label: 'Publicaciones', href: '/products' }, { label: 'Editar' }]}
+        breadcrumb={[{ label: 'Productos', href: '/products' }, { label: 'Editar' }]}
         actions={
           <span className="flex items-center gap-3">
             <DuplicateProduct productId={listing.product.id} />
@@ -53,7 +53,7 @@ export default async function EditListingPage({ params }: Props) {
       />
       {merchant.status === 'SUSPENDED' ? (
         <Alert tone="warn" title="Comercio suspendido" className="mb-4">
-          No puedes modificar publicaciones{pauseOnly ? '; sí puedes pausar ofertas' : ''}. Tu stock
+          No puedes modificar productos{pauseOnly ? '; sí puedes pausar ofertas' : ''}. Tu stock
           sigue siendo operable.
         </Alert>
       ) : null}

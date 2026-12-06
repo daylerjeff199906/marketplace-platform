@@ -11,6 +11,9 @@ import {
   OrderStatusBadge,
   Pagination,
   buttonClasses,
+  FilterBar,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { fmtDate } from '../../../components/order-parts';
 import { requireBuyer, serverApi } from '../../../lib/api';
@@ -34,29 +37,14 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
       <p className="mt-1 mb-6 text-steel">
         Un pedido por vendedor: cada uno tiene su propio pago, despacho y seguimiento.
       </p>
-      <form method="get" role="search" className="mb-4 flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className="block rounded-input border border-mist bg-snow px-3.5 py-2.5"
-          >
-            <option value="">Todos</option>
-            {Object.entries(SELLER_ORDER_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('secondary')}>
-          Filtrar
-        </button>
-      </form>
+      <FilterBar>
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(SELLER_ORDER_STATUS_LABELS)}
+        />
+      </FilterBar>
       <DataTable<BuyerOrderRowDto>
         caption="Mis pedidos"
         rows={result.data}

@@ -8,14 +8,16 @@ import {
   Pagination,
   ProductStatusBadge,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { buildHref, requireAdmin, serverApi } from '../../../../lib/api';
 
 export const metadata: Metadata = { title: 'Productos' };
 
 type SearchParams = Promise<{ status?: string; q?: string; page?: string }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 export default async function CatalogProductsPage({
   searchParams,
@@ -43,50 +45,15 @@ export default async function CatalogProductsPage({
           </Link>
         }
       />
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="Nombre, comercio, SKU o GTIN"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {Object.entries(PRODUCT_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/catalog/products" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/catalog/products' : undefined}>
+        <FilterSearch placeholder="Buscar por nombre, comercio, SKU o GTIN" defaultValue={sp.q} />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(PRODUCT_STATUS_LABELS)}
+        />
+      </FilterBar>
 
       <DataTable<AdminProductRowDto>
         caption="Fichas de producto"

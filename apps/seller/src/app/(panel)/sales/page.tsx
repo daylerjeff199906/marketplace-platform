@@ -16,6 +16,9 @@ import {
   Pagination,
   StatusBadge,
   buttonClasses,
+  FilterBar,
+  FilterSelect,
+  FilterInput,
 } from '@marketplace/ui';
 import { requireMerchant, serverApi } from '../../../lib/api';
 import { buildHref } from '../../../lib/catalog';
@@ -31,7 +34,6 @@ type SearchParams = Promise<{
   page?: string;
 }>;
 
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const dateLabel = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString('es-PE', { dateStyle: 'medium' });
 const isDay = (v: string | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined);
@@ -96,62 +98,42 @@ export default async function SalesPage({ searchParams }: { searchParams: Search
         ))}
       </section>
 
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        {customerId ? <input type="hidden" name="customerId" value={customerId} /> : null}
-        <div>
-          <label htmlFor="from" className="mb-1 block text-sm font-medium">
-            Desde
-          </label>
-          <input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={from ?? ''}
-            className={selectClasses}
-          />
-        </div>
-        <div>
-          <label htmlFor="to" className="mb-1 block text-sm font-medium">
-            Hasta
-          </label>
-          <input id="to" name="to" type="date" defaultValue={to ?? ''} className={selectClasses} />
-        </div>
-        <div>
-          <label htmlFor="method" className="mb-1 block text-sm font-medium">
-            Medio de pago
-          </label>
-          <select id="method" name="method" defaultValue={method ?? ''} className={selectClasses}>
-            <option value="">Todos</option>
-            {SALE_PAYMENT_METHODS.map((m) => (
-              <option key={m} value={m}>
-                {SALE_PAYMENT_METHOD_LABELS[m]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select id="status" name="status" defaultValue={status ?? ''} className={selectClasses}>
-            <option value="">Todas</option>
-            <option value="COMPLETED">Registradas</option>
-            <option value="CANCELED">Anuladas</option>
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/sales" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar hidden={{ customerId }} clearHref={hasFilters ? '/sales' : undefined}>
+        <FilterInput
+          name="from"
+          type="date"
+          label="Desde"
+          prefix="Desde"
+          defaultValue={from}
+          className="w-32"
+        />
+        <FilterInput
+          name="to"
+          type="date"
+          label="Hasta"
+          prefix="Hasta"
+          defaultValue={to}
+          className="w-32"
+        />
+        <FilterSelect
+          name="method"
+          label="Medio de pago"
+          defaultValue={method}
+          options={SALE_PAYMENT_METHODS.map((m) => ({
+            value: m,
+            label: SALE_PAYMENT_METHOD_LABELS[m],
+          }))}
+        />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={status}
+          options={[
+            { value: 'COMPLETED', label: 'Registradas' },
+            { value: 'CANCELED', label: 'Anuladas' },
+          ]}
+        />
+      </FilterBar>
 
       <DataTable<SaleDto>
         caption="Ventas directas"

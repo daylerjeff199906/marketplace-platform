@@ -10,6 +10,10 @@ import {
   Pagination,
   StatusBadge,
   buttonClasses,
+  FilterBar,
+  FilterSelect,
+  FilterInput,
+  FilterCheck,
 } from '@marketplace/ui';
 import { buildHref, can, requireAdmin, serverApi } from '../../../lib/api';
 
@@ -22,7 +26,6 @@ type SearchParams = Promise<{
   carrier?: string;
   page?: string;
 }>;
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
 
@@ -63,53 +66,31 @@ export default async function ShipmentsPage({ searchParams }: { searchParams: Se
         }
       />
       {!delayed ? (
-        <form
-          method="get"
-          role="search"
-          className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-        >
-          <div>
-            <label htmlFor="status" className="mb-1 block text-sm font-medium">
-              Estado
-            </label>
-            <select
-              id="status"
-              name="status"
-              defaultValue={sp.status ?? ''}
-              className={selectClasses}
-            >
-              <option value="">Todos</option>
-              <option value="PAID">Pagado</option>
-              <option value="PREPARING">En preparación</option>
-              <option value="SHIPPED">Despachado</option>
-              <option value="DELIVERED">Entregado</option>
-            </select>
-          </div>
-          <div>
-            <label htmlFor="carrier" className="mb-1 block text-sm font-medium">
-              Transportista
-            </label>
-            <input
-              id="carrier"
-              name="carrier"
-              defaultValue={sp.carrier ?? ''}
-              placeholder="Ej. Olva"
-              className={selectClasses}
-            />
-          </div>
-          <label className="flex items-center gap-2 pb-2.5 text-sm">
-            <input
-              type="checkbox"
-              name="noTracking"
-              value="true"
-              defaultChecked={sp.noTracking === 'true'}
-            />
-            Excepción: despachado sin tracking
-          </label>
-          <button type="submit" className={buttonClasses('primary')}>
-            Filtrar
-          </button>
-        </form>
+        <FilterBar>
+          <FilterSelect
+            name="status"
+            label="Estado"
+            defaultValue={sp.status}
+            options={[
+              { value: 'PAID', label: 'Pagado' },
+              { value: 'PREPARING', label: 'En preparación' },
+              { value: 'SHIPPED', label: 'Despachado' },
+              { value: 'DELIVERED', label: 'Entregado' },
+            ]}
+          />
+          <FilterInput
+            name="carrier"
+            label="Transportista"
+            placeholder="Transportista, ej. Olva"
+            defaultValue={sp.carrier}
+            className="w-44"
+          />
+          <FilterCheck
+            name="noTracking"
+            label="Despachado sin tracking"
+            defaultChecked={sp.noTracking === 'true'}
+          />
+        </FilterBar>
       ) : null}
       <DataTable<AdminShipmentRowDto>
         caption="Despachos"

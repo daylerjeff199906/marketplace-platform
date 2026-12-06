@@ -13,7 +13,9 @@ import {
   PageHeader,
   Pagination,
   StatusBadge,
-  buttonClasses,
+  FilterBar,
+  FilterSelect,
+  optionsFrom,
 } from '@marketplace/ui';
 import { MerchantChangeDecision } from '../../../../components/merchant-change-decision';
 import { buildHref, can, requireAdmin, serverApi } from '../../../../lib/api';
@@ -21,7 +23,6 @@ import { buildHref, can, requireAdmin, serverApi } from '../../../../lib/api';
 export const metadata: Metadata = { title: 'Cambios de RUC y titular' };
 
 type SearchParams = Promise<{ status?: string; kind?: string; page?: string }>;
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 const TONE = { PENDING: 'warn', APPROVED: 'ok', REJECTED: 'err', CANCELED: 'info' } as const;
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -56,44 +57,30 @@ export default async function MerchantChangesPage({
           Tu rol puede consultar estas solicitudes, pero no decidirlas.
         </Alert>
       ) : null}
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
+      <FilterBar
+        after={
+          <Link
+            href="/merchants/changes"
+            className="inline-flex h-10 items-center rounded-button px-3 text-[14px] text-steel hover:bg-paper hover:text-obsidian"
+          >
+            Pendientes
+          </Link>
+        }
       >
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select id="status" name="status" defaultValue={filters.status} className={selectClasses}>
-            <option value="ALL">Todos</option>
-            {Object.entries(MERCHANT_CHANGE_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="kind" className="mb-1 block text-sm font-medium">
-            Tipo
-          </label>
-          <select id="kind" name="kind" defaultValue={sp.kind ?? ''} className={selectClasses}>
-            <option value="">Todos</option>
-            {Object.entries(MERCHANT_CHANGE_KIND_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        <Link href="/merchants/changes" className={buttonClasses('ghost')}>
-          Pendientes
-        </Link>
-      </form>
+        <FilterSelect
+          name="status"
+          label="Estado"
+          emptyValue="ALL"
+          defaultValue={filters.status}
+          options={optionsFrom(MERCHANT_CHANGE_STATUS_LABELS)}
+        />
+        <FilterSelect
+          name="kind"
+          label="Tipo"
+          defaultValue={sp.kind}
+          options={optionsFrom(MERCHANT_CHANGE_KIND_LABELS)}
+        />
+      </FilterBar>
       <DataTable<MerchantChangeDto>
         caption="Solicitudes de cambio"
         rows={result.data}

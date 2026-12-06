@@ -290,6 +290,50 @@ describe('fichas de producto del vendedor', () => {
   });
 });
 
+describe('archivar y eliminar fichas', () => {
+  it('una ficha sin ofertas se elimina de verdad; la de otro comercio responde 404', async () => {
+    const p = await sellerA.client.post('/seller/products', productBody('Borrador desechable'));
+    const id = p.body.id as string;
+    await sellerA.client.post(`/seller/products/${id}/variants`, { attributes: { talla: 'S' } });
+    expect((await sellerB.client.delete(`/seller/products/${id}`)).status).toBe(404);
+    expect((await sellerA.client.delete(`/seller/products/${id}`)).status).toBe(204);
+    expect((await sellerA.client.get(`/seller/products/${id}`)).status).toBe(404);
+  });
+
+  it('con ofertas NO se elimina (409 IN_USE) pero sí se archiva, y queda oculta y sin cambios', async () => {
+    const item = await approvedProduct(ops, sellerA, categoryId, 'Con historial');
+    await makeListing(sellerA, item.variantId);
+    const del = await sellerA.client.delete(`/seller/products/${item.productId}`);
+    expect(del.status).toBe(409);
+    expect(del.body.error.code).toBe('IN_USE');
+
+    const archived = await sellerA.client.post(`/seller/products/${item.productId}/archive`, {});
+    expect(archived.status).toBe(200);
+    expect(archived.body.status).toBe('ARCHIVED');
+    // idempotente
+    expect(
+      (await sellerA.client.post(`/seller/products/${item.productId}/archive`, {})).status,
+    ).toBe(200);
+    // ya no admite cambios
+    expect(
+      (
+        await sellerA.client.patch(`/seller/products/${item.productId}`, {
+          name: 'Nuevo nombre',
+          version: archived.body.version,
+        })
+      ).status,
+    ).toBe(409);
+  });
+
+  it('no se retira una ficha que otro comercio ya vende con su propia oferta', async () => {
+    const item = await approvedProduct(ops, sellerA, categoryId, 'Compartida y vendida');
+    await makeListing(sellerB, item.variantId);
+    const res = await sellerA.client.post(`/seller/products/${item.productId}/archive`, {});
+    expect(res.status).toBe(409);
+    expect(res.body.error.code).toBe('IN_USE');
+  });
+});
+
 describe('ofertas (Listing)', () => {
   it('sellerSku único por comercio (pero reutilizable entre comercios); una oferta por variante', async () => {
     const item = await approvedProduct(ops, sellerA, categoryId, 'Oferta única');

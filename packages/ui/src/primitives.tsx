@@ -101,31 +101,66 @@ export function PageHeader({
   breadcrumb?: { label: string; href?: string }[];
 }) {
   return (
-    <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
-        {breadcrumb?.length ? (
-          <nav aria-label="Migas de pan" className="mb-1 text-[13px] text-fog">
-            <ol className="flex flex-wrap items-center gap-1">
-              {breadcrumb.map((b, i) => (
-                <li key={`${b.label}-${i}`} className="flex items-center gap-1">
-                  {i > 0 ? <span aria-hidden="true">/</span> : null}
-                  {b.href ? (
-                    <a href={b.href} className="hover:text-obsidian hover:underline">
-                      {b.label}
-                    </a>
-                  ) : (
-                    <span aria-current="page">{b.label}</span>
-                  )}
-                </li>
-              ))}
-            </ol>
-          </nav>
+    <header className="mb-6">
+      {breadcrumb?.length ? (
+        <nav aria-label="Migas de pan" className="mb-1 text-[13px] text-fog">
+          <ol className="flex flex-wrap items-center gap-1">
+            {breadcrumb.map((b, i) => (
+              <li key={`${b.label}-${i}`} className="flex items-center gap-1">
+                {i > 0 ? <span aria-hidden="true">/</span> : null}
+                {b.href ? (
+                  <a href={b.href} className="hover:text-obsidian hover:underline">
+                    {b.label}
+                  </a>
+                ) : (
+                  <span aria-current="page">{b.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      ) : null}
+      {/* Título y acciones en la misma fila: las acciones quedan en el extremo derecho, a la altura del título. */}
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <h1 className="min-w-0 text-[28px] font-semibold leading-tight text-obsidian">{title}</h1>
+        {actions ? (
+          <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
         ) : null}
-        <h1 className="text-[28px] font-semibold leading-tight text-obsidian">{title}</h1>
+      </div>
+      {description ? <p className="mt-1 max-w-2xl text-steel">{description}</p> : null}
+    </header>
+  );
+}
+
+/** Encabezado de sección con ícono: título y una descripción que explica qué se pide y por qué. */
+export function SectionHeading({
+  icon,
+  title,
+  description,
+  id,
+  as: Tag = 'h2',
+}: {
+  icon: ReactNode;
+  title: ReactNode;
+  description?: ReactNode;
+  id?: string;
+  as?: 'h2' | 'h3';
+}) {
+  return (
+    <div className="flex items-start gap-3">
+      <span
+        aria-hidden="true"
+        className="flex size-10 shrink-0 items-center justify-center rounded-button bg-lime-wash text-forest [&>svg]:size-5"
+      >
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <Tag id={id} className="text-xl font-semibold leading-tight">
+          {title}
+        </Tag>
         {description ? <p className="mt-1 max-w-2xl text-steel">{description}</p> : null}
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
-    </header>
+    </div>
   );
 }
 

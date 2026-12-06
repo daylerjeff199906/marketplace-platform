@@ -13,6 +13,11 @@ import {
   PageHeader,
   Pagination,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  FilterInput,
+  optionsFrom,
 } from '@marketplace/ui';
 import { buildHref } from '../../../lib/catalog';
 import { serverApi } from '../../../lib/api';
@@ -26,8 +31,6 @@ type SearchParams = Promise<{
   from?: string;
   to?: string;
 }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 const fmt = (iso: string) =>
   new Date(iso).toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
@@ -67,69 +70,36 @@ export default async function OrdersPage({ searchParams }: { searchParams: Searc
         Un pedido pasa a «Pagado» solo cuando el pago se confirma con el proveedor; hasta entonces
         no puedes prepararlo ni verás los datos de entrega del comprador.
       </Alert>
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[200px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            N.º de pedido
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="Ej.: 1042"
-            inputMode="numeric"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="status" className="mb-1 block text-sm font-medium">
-            Estado
-          </label>
-          <select
-            id="status"
-            name="status"
-            defaultValue={sp.status ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {Object.entries(SELLER_ORDER_STATUS_LABELS).map(([k, label]) => (
-              <option key={k} value={k}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label htmlFor="from" className="mb-1 block text-sm font-medium">
-            Desde
-          </label>
-          <input
-            id="from"
-            name="from"
-            type="date"
-            defaultValue={from ?? ''}
-            className={selectClasses}
-          />
-        </div>
-        <div>
-          <label htmlFor="to" className="mb-1 block text-sm font-medium">
-            Hasta
-          </label>
-          <input id="to" name="to" type="date" defaultValue={to ?? ''} className={selectClasses} />
-        </div>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/orders" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/orders' : undefined}>
+        <FilterSearch
+          label="N.º de pedido"
+          placeholder="N.º de pedido, ej. 1042"
+          inputMode="numeric"
+          defaultValue={sp.q}
+        />
+        <FilterSelect
+          name="status"
+          label="Estado"
+          defaultValue={sp.status}
+          options={optionsFrom(SELLER_ORDER_STATUS_LABELS)}
+        />
+        <FilterInput
+          name="from"
+          type="date"
+          label="Desde"
+          prefix="Desde"
+          defaultValue={from}
+          className="w-32"
+        />
+        <FilterInput
+          name="to"
+          type="date"
+          label="Hasta"
+          prefix="Hasta"
+          defaultValue={to}
+          className="w-32"
+        />
+      </FilterBar>
       <DataTable<SellerOrderRowDto>
         caption="Pedidos de mi comercio"
         rows={result.data}

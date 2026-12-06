@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { buttonClasses } from './primitives';
 
@@ -7,6 +8,8 @@ export interface Column<T> {
   header: string;
   cell: (row: T) => ReactNode;
   className?: string;
+  /** Celda con botones o enlaces propios: no se envuelve con el enlace de la fila. */
+  interactive?: boolean;
 }
 
 /** Tabla accesible: caption, encabezados con scope, scroll horizontal con foco para móvil. */
@@ -16,12 +19,15 @@ export function DataTable<T>({
   rows,
   rowKey,
   empty,
+  rowHref,
 }: {
   caption: string;
   columns: Column<T>[];
   rows: T[];
   rowKey: (row: T) => string;
   empty: ReactNode;
+  /** Si devuelve una ruta, toda la fila (salvo las columnas `interactive`) navega a ella al hacer clic. */
+  rowHref?: (row: T) => string | null | undefined;
 }) {
   if (rows.length === 0) return <>{empty}</>;
   return (
@@ -48,15 +54,32 @@ export function DataTable<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={rowKey(row)} className="border-b border-cloud last:border-0 hover:bg-subtle">
-              {columns.map((c) => (
-                <td key={c.key} className={clsx('h-14 px-4 align-middle', c.className)}>
-                  {c.cell(row)}
-                </td>
-              ))}
-            </tr>
-          ))}
+          {rows.map((row) => {
+            const href = rowHref?.(row) ?? null;
+            return (
+              <tr key={rowKey(row)} className="border-b border-cloud last:border-0 hover:bg-subtle">
+                {columns.map((c, i) =>
+                  href && !c.interactive ? (
+                    <td key={c.key} className={clsx('h-14 p-0 align-middle', c.className)}>
+                      {/* Un solo tab-stop por fila: las demás celdas son clicables pero no enfocables. */}
+                      <Link
+                        href={href}
+                        tabIndex={i === 0 ? undefined : -1}
+                        aria-hidden={i === 0 ? undefined : true}
+                        className="flex h-14 items-center px-4"
+                      >
+                        {c.cell(row)}
+                      </Link>
+                    </td>
+                  ) : (
+                    <td key={c.key} className={clsx('h-14 px-4 align-middle', c.className)}>
+                      {c.cell(row)}
+                    </td>
+                  ),
+                )}
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

@@ -1,13 +1,21 @@
 import Link from 'next/link';
 import { ApiError } from '@marketplace/api-client';
-import { Alert, EmptyState, Pagination, buttonClasses } from '@marketplace/ui';
+import {
+  Alert,
+  EmptyState,
+  FilterClear,
+  FilterInput,
+  FilterSearch,
+  FilterSelect,
+  FilterSubmit,
+  Pagination,
+  buttonClasses,
+} from '@marketplace/ui';
 import { serverApi } from '../lib/api';
 import { buildHref, listingParams } from '../lib/catalog';
 import { ProductCard } from './product-card';
 
 type Params = ReturnType<typeof listingParams>;
-
-const selectClasses = 'block w-full rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 /**
  * Listado público con filtros server-side (precio, marca, vendedor, orden) y paginación por enlaces.
@@ -91,114 +99,75 @@ export async function CatalogListing({
           method="get"
           role="search"
           aria-label="Filtros"
-          className="mt-3 hidden space-y-4 rounded-[12px] border border-cloud bg-snow p-5 peer-checked:block lg:mt-0 lg:block"
+          className="mt-3 hidden space-y-2.5 rounded-card border border-cloud bg-snow p-4 peer-checked:block lg:mt-0 lg:block"
         >
           {showQuery ? (
-            <div>
-              <label htmlFor="f-q" className="mb-1 block text-sm font-medium">
-                Buscar
-              </label>
-              <input
-                id="f-q"
-                name="q"
-                type="search"
-                defaultValue={params.q ?? ''}
-                className={selectClasses}
-              />
-            </div>
+            <FilterSearch
+              label="Buscar productos"
+              placeholder="Buscar productos"
+              defaultValue={params.q}
+              className="w-full"
+            />
           ) : null}
           {result.facets.brands.length > 0 ? (
-            <div>
-              <label htmlFor="f-brand" className="mb-1 block text-sm font-medium">
-                Marca
-              </label>
-              <select
-                id="f-brand"
-                name="brand"
-                defaultValue={params.brand ?? ''}
-                className={selectClasses}
-              >
-                <option value="">Todas</option>
-                {result.facets.brands.map((b) => (
-                  <option key={b.slug} value={b.slug}>
-                    {b.name} ({b.count})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect
+              name="brand"
+              label="Marca"
+              defaultValue={params.brand}
+              className="w-full"
+              options={result.facets.brands.map((b) => ({
+                value: b.slug,
+                label: `${b.name} (${b.count})`,
+              }))}
+            />
           ) : null}
           {!fixed.merchant && result.facets.merchants.length > 0 ? (
-            <div>
-              <label htmlFor="f-merchant" className="mb-1 block text-sm font-medium">
-                Vendedor
-              </label>
-              <select
-                id="f-merchant"
-                name="merchant"
-                defaultValue={params.merchant ?? ''}
-                className={selectClasses}
-              >
-                <option value="">Todos</option>
-                {result.facets.merchants.map((m) => (
-                  <option key={m.slug} value={m.slug}>
-                    {m.name} ({m.count})
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FilterSelect
+              name="merchant"
+              label="Vendedor"
+              defaultValue={params.merchant}
+              className="w-full"
+              options={result.facets.merchants.map((m) => ({
+                value: m.slug,
+                label: `${m.name} (${m.count})`,
+              }))}
+            />
           ) : null}
-          <fieldset>
-            <legend className="mb-1 text-sm font-medium">Precio (S/)</legend>
-            <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="f-min">
-                Precio mínimo
-              </label>
-              <input
-                id="f-min"
-                name="minPrice"
-                inputMode="decimal"
-                placeholder="Mín."
-                defaultValue={params.minPrice ?? ''}
-                className={selectClasses}
-              />
-              <span aria-hidden="true">–</span>
-              <label className="sr-only" htmlFor="f-max">
-                Precio máximo
-              </label>
-              <input
-                id="f-max"
-                name="maxPrice"
-                inputMode="decimal"
-                placeholder="Máx."
-                defaultValue={params.maxPrice ?? ''}
-                className={selectClasses}
-              />
-            </div>
-          </fieldset>
-          <div>
-            <label htmlFor="f-sort" className="mb-1 block text-sm font-medium">
-              Ordenar por
-            </label>
-            <select
-              id="f-sort"
-              name="sort"
-              defaultValue={params.sort ?? 'newest'}
-              className={selectClasses}
-            >
-              <option value="newest">Novedades</option>
-              <option value="price_asc">Precio: menor a mayor</option>
-              <option value="price_desc">Precio: mayor a menor</option>
-            </select>
+          <div className="grid grid-cols-2 gap-2">
+            <FilterInput
+              name="minPrice"
+              label="Precio mínimo (S/)"
+              prefix="Mín. S/"
+              placeholder="0"
+              inputMode="decimal"
+              defaultValue={params.minPrice}
+              className="w-full"
+            />
+            <FilterInput
+              name="maxPrice"
+              label="Precio máximo (S/)"
+              prefix="Máx. S/"
+              placeholder="0"
+              inputMode="decimal"
+              defaultValue={params.maxPrice}
+              className="w-full"
+            />
           </div>
+          <FilterSelect
+            name="sort"
+            label="Ordenar por"
+            hideEmpty
+            defaultValue={params.sort ?? 'newest'}
+            className="w-full"
+            options={[
+              { value: 'newest', label: 'Novedades' },
+              { value: 'price_asc', label: 'Precio: menor a mayor' },
+              { value: 'price_desc', label: 'Precio: mayor a menor' },
+            ]}
+          />
           <div className="flex gap-2">
-            <button type="submit" className={buttonClasses('primary', 'md', 'flex-1')}>
-              Aplicar
-            </button>
-            {hasFilters ? (
-              <Link href={basePath} className={buttonClasses('ghost')}>
-                Limpiar
-              </Link>
-            ) : null}
+            <FilterSubmit label="Aplicar" className="flex-1" />
+            {hasFilters ? <FilterClear href={basePath} /> : null}
           </div>
           <p className="text-[12px] text-fog">
             Precios y disponibilidad se actualizan en cada visita. El envío se calcula al pagar.

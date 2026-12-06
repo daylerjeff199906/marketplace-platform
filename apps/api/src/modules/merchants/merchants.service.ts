@@ -405,7 +405,7 @@ export class MerchantsService {
         label: 'Conectar cuenta de cobro',
         done: await this.paymentsConnected(ctx.merchantId),
       },
-      { key: 'listing', label: 'Crear la primera publicación', done: counts.listings > 0 },
+      { key: 'listing', label: 'Crear tu primer producto', done: counts.listings > 0 },
       { key: 'stock', label: 'Cargar stock', done: counts.withStock > 0 },
     ];
     // Modo interno: sin tienda pública no hay WhatsApp ni publicación que completar.

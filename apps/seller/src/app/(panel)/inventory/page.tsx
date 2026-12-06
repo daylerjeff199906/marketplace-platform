@@ -8,6 +8,10 @@ import {
   PageHeader,
   Pagination,
   buttonClasses,
+  FilterBar,
+  FilterSearch,
+  FilterSelect,
+  FilterCheck,
 } from '@marketplace/ui';
 import { InventoryManager } from '../../../components/inventory-manager';
 import { requireMerchant, serverApi } from '../../../lib/api';
@@ -22,8 +26,6 @@ type SearchParams = Promise<{
   lowStock?: string;
   page?: string;
 }>;
-
-const selectClasses = 'block rounded-input border border-mist bg-snow px-3.5 py-2.5';
 
 export default async function InventoryPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams;
@@ -133,60 +135,20 @@ export default async function InventoryPage({ searchParams }: { searchParams: Se
     <>
       {header}
       {tabs}
-      <form
-        method="get"
-        role="search"
-        className="mb-4 flex flex-wrap items-end gap-3 rounded-panel border border-cloud bg-snow p-4"
-      >
-        <div className="min-w-[220px] flex-1">
-          <label htmlFor="q" className="mb-1 block text-sm font-medium">
-            Buscar
-          </label>
-          <input
-            id="q"
-            name="q"
-            defaultValue={sp.q ?? ''}
-            placeholder="SKU o nombre del producto"
-            className={`${selectClasses} w-full`}
-          />
-        </div>
-        <div>
-          <label htmlFor="warehouseId" className="mb-1 block text-sm font-medium">
-            Almacén
-          </label>
-          <select
-            id="warehouseId"
-            name="warehouseId"
-            defaultValue={sp.warehouseId ?? ''}
-            className={selectClasses}
-          >
-            <option value="">Todos</option>
-            {warehouses.map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            name="lowStock"
-            value="true"
-            defaultChecked={sp.lowStock === 'true'}
-            className="size-5 accent-obsidian"
-          />
-          Solo stock bajo
-        </label>
-        <button type="submit" className={buttonClasses('primary')}>
-          Filtrar
-        </button>
-        {hasFilters ? (
-          <Link href="/inventory" className={buttonClasses('ghost')}>
-            Limpiar
-          </Link>
-        ) : null}
-      </form>
+      <FilterBar clearHref={hasFilters ? '/inventory' : undefined}>
+        <FilterSearch placeholder="Buscar por SKU o nombre del producto" defaultValue={sp.q} />
+        <FilterSelect
+          name="warehouseId"
+          label="Almacén"
+          defaultValue={sp.warehouseId}
+          options={warehouses.map((w) => ({ value: w.id, label: w.name }))}
+        />
+        <FilterCheck
+          name="lowStock"
+          label="Solo stock bajo"
+          defaultChecked={sp.lowStock === 'true'}
+        />
+      </FilterBar>
 
       {merchant.status === 'SUSPENDED' ? (
         <Alert tone="warn" className="mb-4" title="Comercio suspendido">
