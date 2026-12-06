@@ -21,12 +21,12 @@ function layout(
     '',
     `— ${appName}`,
   ].join('\n');
-  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#f4f4f5;font-family:'DM Sans',Arial,sans-serif;color:#09090b">
+  const html = `<!doctype html><html lang="es"><body style="margin:0;background:#fafaf9;font-family:'DM Sans',Arial,sans-serif;color:#18181b">
 <div style="max-width:520px;margin:0 auto;padding:32px 16px">
-<div style="background:#fff;border:1px solid #ececee;border-radius:10px;padding:32px">
+<div style="background:#fff;border:1px solid #e4e4e7;border-radius:14px;padding:32px">
 <h1 style="font-size:22px;margin:0 0 16px;font-weight:600">${escapeHtml(title)}</h1>
 ${paragraphs.map((p) => `<p style="font-size:15px;line-height:1.5;margin:0 0 12px;color:#3f3f46">${escapeHtml(p)}</p>`).join('\n')}
-${cta ? `<p style="margin:24px 0 0"><a href="${escapeHtml(cta.url)}" style="display:inline-block;background:#09090b;color:#fff;text-decoration:none;border-radius:8px;padding:12px 16px;font-size:15px">${escapeHtml(cta.label)}</a></p>` : ''}
+${cta ? `<p style="margin:24px 0 0"><a href="${escapeHtml(cta.url)}" style="display:inline-block;background:#84cc16;color:#18181b;text-decoration:none;border-radius:12px;padding:12px 18px;font-size:15px;font-weight:600">${escapeHtml(cta.label)}</a></p>` : ''}
 </div>
 <p style="font-size:12px;color:#71717a;text-align:center;margin:16px 0 0">${escapeHtml(appName)}</p>
 </div></body></html>`;

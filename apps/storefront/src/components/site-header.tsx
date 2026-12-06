@@ -19,7 +19,7 @@ function SearchBox({ id, className = '' }: { id: string; className?: string }) {
       <button
         type="submit"
         aria-label="Buscar"
-        className="inline-flex items-center rounded-r-input bg-obsidian px-4 text-snow hover:bg-graphite"
+        className="inline-flex items-center rounded-r-input bg-lime px-4 text-obsidian hover:bg-lime-hover"
       >
         <svg
           viewBox="0 0 20 20"
@@ -120,7 +120,7 @@ export function SiteHeader({
               </svg>
               <span className="hidden sm:inline">Carrito</span>
               {cartCount > 0 ? (
-                <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-pill bg-ember px-1.5 text-[12px] font-semibold text-snow">
+                <span className="absolute -right-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-pill bg-lime px-1.5 text-[12px] font-semibold text-obsidian">
                   {cartCount}
                 </span>
               ) : null}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="dondeki.">
+<rect width="256" height="256" rx="58" fill="#F7FEE7"/>
+<g transform="translate(42.0 35.1) scale(1.72)">
+<path fill="#84CC16" d="M16 2H50C78 2 96 22 96 52C96 82 78 106 50 106H16Q6 106 6 96V12Q6 2 16 2Z"/>
+<path fill="#FDE68A" d="M16 32V24Q16 16 24 16H58Q66 16 66 24V32A8.5 8.5 0 0 1 49 32A8.5 8.5 0 0 1 32 32A8.5 8.5 0 0 1 16 32Z"/>
+<path fill="#FFFFFF" d="M21 46H61V106H21Z"/>
+<path fill="none" stroke="#14532D" stroke-width="4.6" stroke-linecap="round" d="M33 66V69Q33 80 41 80Q49 80 49 69V66"/>
+</g>
+</svg>

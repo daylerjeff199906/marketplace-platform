@@ -3,7 +3,7 @@ import { getConfig } from '../lib/api';
 
 /** Manifiesto web: permite instalar la app en el teléfono con el icono de la marca. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const name = (await getConfig())?.appName ?? 'sumatia';
+  const name = (await getConfig())?.appName ?? 'dondeki';
   return {
     name: `${name} · Mi negocio`,
     short_name: 'Mi negocio',
@@ -11,8 +11,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     lang: 'es',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#f4f4f5',
-    theme_color: '#f4f4f5',
+    background_color: '#ffffff',
+    theme_color: '#14532d',
     icons: [
       { src: '/icon.svg', type: 'image/svg+xml', sizes: 'any' },
       { src: '/icons/icon-192.png', type: 'image/png', sizes: '192x192' },

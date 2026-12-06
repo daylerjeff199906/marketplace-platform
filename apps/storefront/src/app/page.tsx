@@ -394,7 +394,7 @@ export default async function HomePage() {
       </section>
 
       <section className="mx-auto mt-6 max-w-9xl px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-obsidian p-6 text-snow sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-card bg-forest p-6 text-snow sm:p-8">
           <div>
             <p className="text-[22px] font-semibold leading-tight">
               {catalog ? 'Muestra tu negocio aquí' : 'Vende en el marketplace'}

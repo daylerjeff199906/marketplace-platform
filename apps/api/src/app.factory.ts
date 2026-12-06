@@ -37,7 +37,7 @@ function setupSwagger(app: INestApplication): void {
   const document = SwaggerModule.createDocument(
     app,
     new DocumentBuilder()
-      .setTitle('sumatia API')
+      .setTitle('dondeki API')
       .setDescription(
         'API REST del marketplace híbrido. Autenticación por cookie HttpOnly (mp_sf, mp_seller, mp_admin).',
       )

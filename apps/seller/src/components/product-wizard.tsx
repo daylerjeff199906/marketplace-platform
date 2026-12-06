@@ -224,7 +224,7 @@ export function ProductWizard({
         <li
           key={label}
           aria-current={i === step ? 'step' : undefined}
-          className={`flex items-center gap-2 rounded-badge border px-3 py-1.5 text-[13px] ${i === step ? 'border-obsidian bg-obsidian text-snow' : 'border-cloud bg-snow text-steel'}`}
+          className={`flex items-center gap-2 rounded-badge border px-3 py-1.5 text-[13px] ${i === step ? 'border-forest bg-forest text-snow' : 'border-cloud bg-snow text-steel'}`}
         >
           <span className="font-medium">{i + 1}</span>
           {label}

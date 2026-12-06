@@ -1,5 +1,7 @@
 # Runbook — Base inicial de producción
 
+> Nota: la marca pasó de «sumatia» a **dondeki.** después de generar el respaldo inicial. El respaldo y su correo de administración (`admin@sumatia.pe`) conservan el nombre anterior: si el dominio de correo cambia, regenerar el respaldo (`db:bootstrap` con otro `BOOTSTRAP_ADMIN_EMAIL`) antes del primer despliegue.
+
 La primera vez que se levanta producción, la base debe tener **solo** la cuenta de super administración y la taxonomía
 de categorías. Ningún negocio, producto ni usuario de prueba (el seed de desarrollo se niega a correr en producción).
 

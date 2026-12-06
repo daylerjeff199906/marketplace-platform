@@ -1,10 +1,10 @@
 # 04 — Design System del Marketplace (adaptación Awesomic)
 
-> Referencia suministrada: `REFERENCIA_AWESOMIC_ORIGINAL.txt`. Adaptación de lenguaje visual, NO clon visual de una marca existente. Identidad propia: **sumatia.** (concepto 01, ver «Marca» abajo).
+> Referencia suministrada: `REFERENCIA_AWESOMIC_ORIGINAL.txt`. Adaptación de lenguaje visual, NO clon visual de una marca existente. Identidad propia: **dondeki.** (guía de marca aprobada, ver «Marca» abajo).
 
 ## Personalidad y dirección visual
 
-- **Editorial moderno, zinc, sobrio, preciso**: lo comercial y la fotografía de los productos son protagonistas. Casi todo neutral, acento naranja único y mínimo.
+- **Minimalismo editorial, tecnológico y juvenil**: lo comercial y la fotografía de los productos son protagonistas. 75–85 % blancos y neutros, 10–20 % grafito/verde bosque para estructura y 5–10 % lima para acciones y estados activos; el amarillo suave solo muy puntual.
 - Storefront espacioso y fotográfico; admin/seller denso y operacional, pero coherente con el mismo sistema.
 - **No shadows, no gradients, no glassmorphism, no neomorphism, no animaciones exageradas.** Bordes finos de 1px, superficies limpias, microinteracciones discretas.
 - Diseño accesible, textos de fácil lectura, navegación sencilla y jerarquía tipográfica. Evitar mezclar estilos de apps diferentes.
@@ -13,18 +13,22 @@
 
 ```css
 :root {
-  --color-obsidian: #09090b;
-  --color-graphite: #18181b;
+  --color-obsidian: #18181b; /* «ink» de la marca */
+  --color-graphite: #27272a;
   --color-slate: #27272a;
   --color-iron: #3f3f46;
   --color-steel: #52525b;
   --color-fog: #71717a;
   --color-ash: #a1a1aa;
   --color-mist: #d4d4d8;
-  --color-cloud: #ececee;
-  --color-paper: #f4f4f5;
+  --color-cloud: #e4e4e7;
+  --color-paper: #fafaf9; /* «canvas» */
   --color-snow: #ffffff;
-  --color-ember: #ff5a00;
+  --color-lime: #84cc16;
+  --color-lime-hover: #a3e635;
+  --color-lime-wash: #f7fee7;
+  --color-forest: #14532d;
+  --color-sun: #fde68a;
   --surface-canvas: var(--color-paper);
   --surface-card: var(--color-snow);
   --surface-subtle: #fafafa;
@@ -34,20 +38,20 @@
   --border-default: var(--color-cloud);
   --font-ui: 'DM Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --space-unit: 4px;
-  --radius-card: 16px;
-  --radius-panel-card: 10px;
-  --radius-input: 8px;
-  --radius-button: 8px;
-  --radius-badge: 6px;
+  --radius-card: 14px;
+  --radius-panel: 14px;
+  --radius-input: 10px;
+  --radius-button: 12px;
+  --radius-badge: 8px;
   --radius-pill: 10000px;
   --page-max-width: 1200px;
-  --focus-outline: 2px solid #09090b;
+  --focus-outline: 3px solid #14532d;
 }
 ```
 
 **Tipografía:** referencia usa *Cosmica* (no incluida ni se debe descargar sin licencia). La implementación empieza con **DM Sans** disponible legalmente o fuentes del sistema. Si el propietario aporta Cosmica con licencia, activar como reemplazo global, nunca compartir archivos de fuente en repos públicos sin autorización.
 
-**Acento `#ff5a00`:** reservado a badges de novedades, señaladores editoriales o momentos muy puntuales; NO para todos los botones, links o encabezados. `#fe45e2` de la referencia se descarta para mantener consistencia achromática. Estados funcionales (aprobado/rechazado/advertencia) pueden utilizar colores semánticos accesibles; solo para comunicar estado y siempre con texto+ícono, nunca solo color.
+**Lima `#84cc16`:** acción primaria, selección, contadores y punto de marca; **nunca como texto pequeño sobre blanco** (sobre lima el texto va en grafito `#18181b`). **Bosque `#14532d`:** estructura (panel de marca de las pantallas de acceso, banda de «vender»), foco visible y chips activos con texto blanco. **Amarillo `#fde68a`:** toldo del isotipo y énfasis de baja intensidad. El rojo/ámbar/verde funcionales nunca se sustituyen por colores de marca. Estados funcionales (aprobado/rechazado/advertencia) pueden utilizar colores semánticos accesibles; solo para comunicar estado y siempre con texto+ícono, nunca solo color.
 
 ## Tipografía, radios, spacing
 
@@ -72,7 +76,7 @@
 
 ### Reglas de componentes
 
-- Botón primario: fondo `#09090b`, texto blanco, sin sombra, radio 14px, padding 12x16, hover por ligero cambio de tono. Botón secundario: fondo blanco, borde `#ececee`, tinta oscura.
+- Botón primario: fondo lima `#84cc16`, texto grafito, sin sombra, radio 12px, mínimo 44 px de alto, hover `#a3e635`. Botón secundario: fondo blanco, borde `#ececee`, tinta oscura.
 - Inputs: fondo blanco, borde 1px `#d4d4d8` o `#ececee`, radio 14px, label visible, placeholder NO reemplaza label; error accesible, foco visible.
 - Cards: fondo blanco, 1px `#ececee`, sin sombras; imágenes cuadradas o 4:5 con `object-fit:cover`; fotografía nítida, real, sin overlays artificiales.
 - Badges de producto/categoría: bordes 1px, radio 12px; badges de estado admin con texto inequívoco y semántica de color limitada.
@@ -121,8 +125,8 @@
 
 ## Marca
 
-- Nombre: **sumatia.** (`APP_NAME=sumatia`). Paquete oficial en `docs/brand/sumatia/` (SVG de trazados, README con reglas de uso, `brand-tokens.json`, hoja de vista previa). Sus colores coinciden con los tokens de este sistema (obsidian, graphite, paper, snow, cloud, ember).
+- Nombre: **dondeki.** (`APP_NAME=dondeki`; antes «sumatia»). Eslogan «¿Dónde? Aquí.»; propuesta «Muchas tiendas. Un solo lugar.». Paquete en `docs/brand/dondeki/` (SVG de trazados, README, `brand-tokens.json`, `referencia-aprobada.png`). La guía de diseño web (skill «dondeki-web») fija: Poppins para títulos y marca, Inter para interfaz; **pendiente de adoptar** (hoy se usa DM Sans, ver abajo).
 - En la interfaz se usa `BrandLogo` de `@marketplace/ui`: `principal` sobre fondo claro (cabecera de la tienda, panel lateral), `invertido` sobre fondo oscuro (panel de marca de las pantallas de acceso) e `isotipo` en espacios reducidos (menú lateral contraído). Los SVG se sirven desde `public/brand/` de cada app.
-- Iconos por convención de archivos de Next en `src/app/` de cada app: `favicon.ico` (16/32/48), `icon.svg` (isotipo naranja), `apple-icon.png` (180, fondo claro). La tienda tiene además `opengraph-image.png` (1200×630) y, junto con el panel de vendedor, `manifest.ts` con iconos 192/512 en `public/icons/`.
-- Nunca deformar, recolorear ni agregar sombras o degradados al logo; el naranja es acento, no fondo extenso.
+- Iconos por convención de archivos de Next en `src/app/` de cada app: `favicon.ico` (16/32/48), `icon.svg` (icono de app: isotipo sobre bosque), `apple-icon.png` (180, fondo bosque a sangre). La tienda tiene además `opengraph-image.png` (1200×630) y, junto con el panel de vendedor, `manifest.ts` con iconos 192/512 en `public/icons/`.
+- Nunca deformar, recolorear ni agregar sombras o degradados al logo; el lima no se usa como texto pequeño sobre blanco.
 

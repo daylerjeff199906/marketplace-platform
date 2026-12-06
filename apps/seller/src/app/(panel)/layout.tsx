@@ -23,7 +23,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   return (
     <AppShell
       app="seller"
-      brand={config?.appName ?? 'sumatia'}
+      brand={config?.appName ?? 'dondeki'}
       badge="Mi negocio"
       nav={navFor(config?.salesMode ?? 'online')}
       user={{ name: me.displayName, detail: MERCHANT_ROLE_LABELS[merchant.myRole] }}

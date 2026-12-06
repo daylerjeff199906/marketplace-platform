@@ -77,7 +77,7 @@ function NotificationsBell({ href, unread }: { href: string; unread: number }) {
       {unread > 0 ? (
         <span
           aria-hidden="true"
-          className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-ember px-1.5 text-[11px] font-semibold leading-5 text-snow"
+          className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-pill bg-lime px-1.5 text-[11px] font-semibold leading-5 text-obsidian"
         >
           {unread > 99 ? '99+' : unread}
         </span>
@@ -301,7 +301,7 @@ export function AppShell({
                     className={clsx(
                       'flex min-h-10 items-center justify-between gap-2 rounded-button px-3 py-2 text-[14px]',
                       active
-                        ? 'bg-paper font-medium text-obsidian'
+                        ? 'bg-lime-wash font-medium text-obsidian'
                         : 'text-steel hover:bg-subtle hover:text-obsidian',
                     )}
                   >
@@ -348,7 +348,7 @@ export function AppShell({
               ) : null}
             </span>
           ) : (
-            <BrandLogo variant="isotipo" name={brand} className="mx-auto size-9" />
+            <BrandLogo variant="isotipo" name={brand} className="mx-auto h-9" />
           )}
         </div>
         <div className="h-[calc(100%-4rem)]">{sidebar(collapsed)}</div>

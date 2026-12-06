@@ -6,7 +6,7 @@ export const cx = clsx;
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 type Size = 'md' | 'sm';
 
-/** Clases de botón reutilizables también para enlaces (<a>/<Link>). Sin sombras; radio 14px. */
+/** Clases de botón reutilizables también para enlaces (<a>/<Link>). Sin sombras; primario en lima con texto grafito. */
 export function buttonClasses(
   variant: Variant = 'primary',
   size: Size = 'md',
@@ -16,7 +16,8 @@ export function buttonClasses(
     'inline-flex min-h-11 items-center justify-center gap-2 rounded-button border text-[15px] font-medium transition-colors duration-150',
     'disabled:cursor-not-allowed disabled:opacity-50 aria-disabled:cursor-not-allowed aria-disabled:opacity-50',
     size === 'md' ? 'px-4 py-3' : 'min-h-9 px-3 py-2 text-sm',
-    variant === 'primary' && 'border-obsidian bg-obsidian text-snow hover:bg-graphite',
+    variant === 'primary' &&
+      'border-lime bg-lime font-semibold text-obsidian hover:border-lime-hover hover:bg-lime-hover',
     variant === 'secondary' && 'border-cloud bg-snow text-obsidian hover:bg-paper',
     variant === 'ghost' && 'border-transparent bg-transparent text-iron hover:bg-paper',
     variant === 'danger' && 'border-err-fg bg-snow text-err-fg hover:bg-err-bg',

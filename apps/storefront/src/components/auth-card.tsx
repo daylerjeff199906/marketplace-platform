@@ -18,7 +18,7 @@ export async function AuthCard({
   return (
     <AuthShell
       embedded
-      appName={config?.appName ?? 'sumatia'}
+      appName={config?.appName ?? 'dondeki'}
       audience="buyer"
       title={title}
       {...(subtitle ? { subtitle } : {})}

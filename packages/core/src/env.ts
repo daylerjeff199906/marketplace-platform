@@ -9,7 +9,7 @@ const bool = z.enum(['true', 'false', '1', '0']).transform((v) => v === 'true' |
 export const baseEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    APP_NAME: z.string().default('sumatia'),
+    APP_NAME: z.string().default('dondeki'),
     DATABASE_URL: z.string().min(1),
     REDIS_URL: z.string().min(1),
     TOKEN_ENCRYPTION_KEY: z
@@ -167,7 +167,7 @@ export const workerEnvSchema = baseEnvSchema
     SMTP_PORT: z.coerce.number().int().default(1125),
     SMTP_USER: z.string().optional(),
     SMTP_PASSWORD: z.string().optional(),
-    SMTP_FROM: z.string().default('sumatia <no-reply@marketplace.test>'),
+    SMTP_FROM: z.string().default('dondeki <no-reply@marketplace.test>'),
     OUTBOX_POLL_INTERVAL_MS: z.coerce.number().int().min(500).default(2000),
     OUTBOX_BATCH_SIZE: z.coerce.number().int().min(1).max(200).default(25),
     OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().min(1).default(8),

@@ -86,7 +86,10 @@ export default async function AdminReturnsPage({ searchParams }: { searchParams:
             ))}
           </select>
         </div>
-        <button type="submit" className="min-h-11 rounded-button bg-obsidian px-4 text-snow">
+        <button
+          type="submit"
+          className="min-h-11 rounded-button bg-lime px-4 font-semibold text-obsidian hover:bg-lime-hover"
+        >
           Filtrar
         </button>
       </form>

@@ -11,7 +11,7 @@ name: marketplace-local
 
 x-app-env: &app-env
   NODE_ENV: development
-  APP_NAME: ${APP_NAME:-sumatia}
+  APP_NAME: ${APP_NAME:-dondeki}
   DATABASE_URL: postgresql://marketplace:${POSTGRES_PASSWORD:-marketplace_dev_only}@postgres:5432/marketplace?schema=public
   REDIS_URL: redis://redis:6379
   TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?definir TOKEN_ENCRYPTION_KEY en .env}
@@ -136,7 +136,7 @@ services:
       RESEND_FROM_NAME: ${RESEND_FROM_NAME:-}
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
-      SMTP_FROM: ${SMTP_FROM:-sumatia <no-reply@marketplace.test>}
+      SMTP_FROM: ${SMTP_FROM:-dondeki <no-reply@marketplace.test>}
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }

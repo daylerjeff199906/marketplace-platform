@@ -41,7 +41,7 @@ export function MerchantLogo({
     <span
       aria-hidden="true"
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
-      className={`flex shrink-0 items-center justify-center rounded-input font-semibold tracking-tight text-snow ${official ? 'bg-ember' : 'bg-obsidian'}`}
+      className={`flex shrink-0 items-center justify-center rounded-input font-semibold tracking-tight ${official ? 'bg-lime text-obsidian' : 'bg-obsidian text-snow'}`}
     >
       {initials}
     </span>

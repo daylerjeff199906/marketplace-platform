@@ -5,7 +5,7 @@ import { getConfig } from '../lib/api';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const name = (await getConfig())?.appName ?? 'sumatia';
+  const name = (await getConfig())?.appName ?? 'dondeki';
   return {
     title: { default: `${name} · Mi negocio`, template: `%s · ${name}` },
     applicationName: `${name} · Mi negocio`,
@@ -14,7 +14,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: '#f4f4f5' };
+export const viewport: Viewport = { themeColor: '#ffffff' };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const config = await getConfig();

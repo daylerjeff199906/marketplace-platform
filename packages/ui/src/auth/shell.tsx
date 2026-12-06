@@ -74,11 +74,11 @@ export function AuthShell({
       >
         <aside
           aria-label={`Acerca de ${appName}`}
-          className="hidden flex-col justify-between bg-obsidian p-10 text-snow lg:flex"
+          className="hidden flex-col justify-between bg-forest p-10 text-snow lg:flex"
         >
           <BrandLogo variant="invertido" name={appName} className="h-9" />
           <div>
-            <p className="text-[13px] font-medium uppercase tracking-wide text-fog">
+            <p className="text-[13px] font-medium uppercase tracking-wide text-sun">
               {copy.eyebrow}
             </p>
             <h2 className="mt-3 text-[30px] font-semibold leading-[1.15]">{copy.headline}</h2>
@@ -87,17 +87,17 @@ export function AuthShell({
                 <li key={t} className="flex gap-3">
                   <span
                     aria-hidden="true"
-                    className="mt-[7px] size-2 shrink-0 rounded-pill bg-ember"
+                    className="mt-[7px] size-2 shrink-0 rounded-pill bg-lime"
                   />
                   <span>
                     <span className="block font-medium">{t}</span>
-                    <span className="block text-[14px] text-fog">{d}</span>
+                    <span className="block text-[14px] text-snow/80">{d}</span>
                   </span>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="text-[12px] text-fog">© {appName}</p>
+          <p className="text-[12px] text-snow/70">© {appName}</p>
         </aside>
         <section className="flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14">
           <div className="mb-8 lg:hidden">

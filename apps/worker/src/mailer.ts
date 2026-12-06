@@ -42,7 +42,7 @@ export function createResendMailer(
     throw new Error('RESEND_API_KEY es obligatorio con EMAIL_PROVIDER=resend');
   // Remitente: RESEND_FROM_EMAIL (+ nombre) si está definido; si no, el mismo SMTP_FROM de siempre.
   const from = env.RESEND_FROM_EMAIL
-    ? `${(env.RESEND_FROM_NAME ?? env.APP_NAME ?? 'sumatia').replace(/[<>"]/g, '')} <${env.RESEND_FROM_EMAIL}>`
+    ? `${(env.RESEND_FROM_NAME ?? env.APP_NAME ?? 'dondeki').replace(/[<>"]/g, '')} <${env.RESEND_FROM_EMAIL}>`
     : env.SMTP_FROM;
   return {
     async send(to, content) {

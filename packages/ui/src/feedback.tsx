@@ -288,9 +288,9 @@ export function TestModeBanner({ show }: { show: boolean }) {
   return (
     <div
       role="note"
-      className="border-b border-ember/30 bg-snow px-4 py-2 text-center text-[13px] text-iron"
+      className="border-b border-warn-fg/30 bg-warn-bg px-4 py-2 text-center text-[13px] text-iron"
     >
-      <span className="mr-2 rounded-badge border border-ember px-2 py-0.5 font-medium text-ember">
+      <span className="mr-2 rounded-badge border border-warn-fg px-2 py-0.5 font-medium text-warn-fg">
         MODO PRUEBA
       </span>
       Pagos y facturación simulados. No se mueve dinero real ni se emiten comprobantes.

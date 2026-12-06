@@ -10,7 +10,7 @@ export default async function OnboardingLayout({ children }: { children: ReactNo
       <header className="border-b border-cloud bg-snow">
         <div className="mx-auto flex h-16 max-w-[760px] items-center justify-between px-4">
           <span className="flex items-center gap-2.5">
-            <BrandLogo name={config?.appName ?? 'sumatia'} className="h-7" />
+            <BrandLogo name={config?.appName ?? 'dondeki'} className="h-7" />
             <span className="rounded-badge border border-cloud px-1.5 py-0.5 text-[11px] font-medium text-steel">
               Mi negocio
             </span>

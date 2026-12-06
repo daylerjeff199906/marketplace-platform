@@ -53,13 +53,13 @@ describe('Resend', () => {
       froms.push((JSON.parse(String(init.body)) as { from: string }).from);
       return new Response('{}', { status: 200 });
     }) as unknown as typeof fetch;
-    const withFrom = { ...env, RESEND_FROM_EMAIL: 'noreply@marca.test', APP_NAME: 'sumatia' };
+    const withFrom = { ...env, RESEND_FROM_EMAIL: 'noreply@marca.test', APP_NAME: 'dondeki' };
     await createResendMailer({ ...withFrom, RESEND_FROM_NAME: 'Equipo <Marca>' }, fetchImpl).send(
       'a@b.test',
       content,
     );
     await createResendMailer(withFrom, fetchImpl).send('a@b.test', content);
-    expect(froms).toEqual(['Equipo Marca <noreply@marca.test>', 'sumatia <noreply@marca.test>']);
+    expect(froms).toEqual(['Equipo Marca <noreply@marca.test>', 'dondeki <noreply@marca.test>']);
   });
 
   it('exige la clave y el selector elige el proveedor por EMAIL_PROVIDER', () => {

@@ -37,7 +37,7 @@ Estas instrucciones gobiernan **todo** el código creado o modificado por asiste
 
 ## Estilo (obligatorio para TODO frontend)
 
-- Seguir `docs/04_DESIGN_SYSTEM.md`: zinc/neutral, fondos `#f4f4f5`, tarjetas blancas, tinta `#09090b`, bordes hairline `#ececee`, acento `#ff5a00` solo puntual.
+- Seguir `docs/04_DESIGN_SYSTEM.md`: marca **dondeki.**: neutros zinc, fondo `#fafaf9`, tarjetas blancas, tinta `#18181b`, bordes `#e4e4e7`, lima `#84cc16` para acción primaria (texto grafito encima, nunca texto pequeño lima sobre blanco), bosque `#14532d` para estructura/foco y amarillo `#fde68a` puntual.
 - **Sin sombras** en tarjetas, sin gradientes, sin fondos ruidosos, sin iconografía superflua. Usar DM Sans por defecto; Cosmica solo si existe licencia y usuario aporta los archivos legalmente.
 - `storefront`: editorial, fotografía de producto y amplios espacios; `admin/seller`: más compactos, tablas accesibles, filtros y densidad útil, misma familia visual.
 - Estados de éxito/advertencia/error pueden usar colores semánticos accesibles excepcionalmente (nunca como paleta decorativa).

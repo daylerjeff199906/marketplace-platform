@@ -9,7 +9,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   return (
     <AppShell
       app="admin"
-      brand={config?.appName ?? 'sumatia'}
+      brand={config?.appName ?? 'dondeki'}
       badge="Admin"
       nav={adminNav(me.platformRole)}
       userMenu={[

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="425" height="86" viewBox="0 0 425 86" role="img" aria-label="dondeki.">
+<g transform="translate(0 -14)"><defs><clipPath id="kclip"><rect x="320" y="40" width="70" height="60"/></clipPath></defs>
+<g fill="none" stroke="#FFFFFF" stroke-width="13.5" stroke-linejoin="miter">
+<circle cx="30" cy="70" r="23.25"/>
+<path d="M53.25 14V100"/>
+<circle cx="96" cy="70" r="23.25"/>
+<path d="M138.75 40V100"/>
+<path d="M138.75 70A23.25 23.25 0 0 1 185.25 70V100"/>
+<circle cx="228" cy="70" r="23.25"/>
+<path d="M251.25 14V100"/>
+<path d="M270.75 70H317.25A23.25 23.25 0 1 0 312.32 84.31"/>
+<path d="M336.75 14V100"/>
+<g clip-path="url(#kclip)"><path d="M338.75 82L367.75 30M353.75 64L376.75 110"/></g>
+<path d="M393.75 40V100"/>
+</g>
+<circle cx="393.75" cy="23" r="9" fill="#FFFFFF"/>
+<circle cx="416" cy="91.5" r="8.5" fill="#84CC16"/></g>
+</svg>

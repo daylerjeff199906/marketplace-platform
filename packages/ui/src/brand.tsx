@@ -2,21 +2,21 @@ import clsx from 'clsx';
 import Image from 'next/image';
 
 /**
- * Marca «sumatia.»: los SVG oficiales viven en `public/brand/` de cada app (trazados puros, sin fuentes). Se usa el
- * logo principal sobre fondo claro y el invertido sobre fondo oscuro; el isotipo (la S) para espacios reducidos.
+ * Marca «dondeki.»: los SVG viven en `public/brand/` de cada app (trazados puros, sin fuentes). Se usa el logo
+ * principal sobre fondo claro y el invertido sobre fondo oscuro; el isotipo (la D con tienda) para espacios reducidos.
  * Nunca se deforma, se recolorea ni se le agregan sombras (ver README del paquete de marca).
  */
 const ASSETS = {
-  principal: { src: '/brand/sumatia-logo-principal.svg', width: 680, height: 126 },
-  invertido: { src: '/brand/sumatia-logo-invertido.svg', width: 680, height: 126 },
-  isotipo: { src: '/brand/sumatia-isotipo-naranja.svg', width: 256, height: 256 },
+  principal: { src: '/brand/dondeki-logo-principal.svg', width: 570, height: 108 },
+  invertido: { src: '/brand/dondeki-logo-invertido.svg', width: 570, height: 108 },
+  isotipo: { src: '/brand/dondeki-isotipo.svg', width: 100, height: 108 },
 } as const;
 
 export type BrandVariant = keyof typeof ASSETS;
 
 export function BrandLogo({
   variant = 'principal',
-  name = 'sumatia',
+  name = 'dondeki',
   className,
   priority = false,
 }: {
