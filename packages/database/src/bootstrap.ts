@@ -168,12 +168,14 @@ async function main() {
       console.log(`La cuenta ${email} ya existe: no se modifica.`);
     } else {
       const password = given ?? (generated = randomBytes(18).toString('base64url'));
+      // Fuera de la transacción: argon2 es lento a propósito y en un servidor cargado agota sus 5 segundos.
+      const passwordHash = await hash(password);
       await prisma.$transaction(async (tx) => {
         const user = await tx.user.create({
           data: {
             email,
             emailNormalized: email,
-            passwordHash: await hash(password),
+            passwordHash,
             displayName,
             platformRole: 'SUPER_ADMIN',
             emailVerifiedAt: new Date(),

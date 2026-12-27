@@ -3,19 +3,21 @@
 # En Dokploy:
 #   - Compose Path: ./infra/compose.dokploy.yml
 #   - Pestaña "Domains": VACÍA (las rutas se declaran aquí con labels de Traefik).
-#   - Variables: pega el .env en "Environment".
+#   - Variables: pega infra/.env.dokploy.example (completo) en "Environment".
 #   - migrate y bootstrap corren solos en cada despliegue (idempotentes); api/worker esperan a migrate.
 # PostgreSQL, Redis y MinIO quedan solo en la red interna (nunca en dokploy-network).
+# Los nombres internos llevan el prefijo «dondeki-»: dokploy-network es compartida y un nombre genérico
+# como «api» o «postgres» puede resolver al contenedor de otro proyecto.
 
 name: ${COMPOSE_PROJECT_NAME:-marketplace-dokploy}
 
-x-db-url: &db-url postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
+x-db-url: &db-url postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}@dondeki-postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
 
 x-app-env: &app-env
   NODE_ENV: production
   APP_NAME: ${APP_NAME:-dondeki}
   DATABASE_URL: *db-url
-  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD}@redis:6379
+  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD}@dondeki-redis:6379
   TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?definir TOKEN_ENCRYPTION_KEY (32 bytes base64)}
   PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
   FISCAL_PROVIDER: ${FISCAL_PROVIDER:-none}
@@ -38,7 +40,7 @@ x-app-env: &app-env
 # Por defecto MinIO interno: la API sirve los archivos, MinIO no se publica.
 # Para S3 externo (AWS/R2/Wasabi) cambia S3_ENDPOINT, S3_BUCKET y credenciales.
 x-s3-env: &s3-env
-  S3_ENDPOINT: ${S3_ENDPOINT:-http://minio:9000}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://dondeki-minio:9000}
   S3_BUCKET: ${S3_BUCKET:-marketplace}
   S3_REGION: ${S3_REGION:-us-east-1}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:?definir S3_ACCESS_KEY}
@@ -49,6 +51,9 @@ x-s3-env: &s3-env
 services:
   # --- Infraestructura interna ---
   postgres:
+    networks:
+      default:
+        aliases: [dondeki-postgres]
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -64,6 +69,9 @@ services:
       retries: 10
 
   redis:
+    networks:
+      default:
+        aliases: [dondeki-redis]
     image: redis:7-alpine
     restart: unless-stopped
     command:
@@ -86,6 +94,9 @@ services:
 
   # S3 compatible interno (RustFS; MinIO ya no publica imágenes en Docker Hub).
   minio:
+    networks:
+      default:
+        aliases: [dondeki-minio]
     image: rustfs/rustfs:1.0.6
     restart: unless-stopped
     environment:
@@ -111,8 +122,9 @@ services:
 
   # Super admin + categorías iniciales. Idempotente: si el correo ya existe no hace nada.
   bootstrap:
-    build: { context: .., dockerfile: infra/docker/migrate.Dockerfile }
+    # Usa la imagen que construye «migrate»: construirla dos veces a la vez falla («already exists»).
     image: marketplace/migrate:${IMAGE_TAG:-local}
+    pull_policy: never
     restart: 'no'
     command: ['node_modules/.bin/tsx', 'src/bootstrap.ts']
     environment:
@@ -140,17 +152,25 @@ services:
     expose:
       - '4410'
     networks:
-      - default
-      - dokploy-network
-    # Los frontends consumen la API por red interna; desde Internet solo webhooks y OAuth.
+      default:
+        aliases: [dondeki-api]
+      dokploy-network: {}
+    # Los frontends consumen la API por red interna; desde Internet solo webhooks, OAuth y el estado (/health).
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - 'traefik.http.routers.marketplace-api.rule=Host(`${API_DOMAIN}`) && (PathPrefix(`/api/v1/webhooks`) || PathPrefix(`/api/v1/auth/google`))'
+      - 'traefik.http.routers.marketplace-api.rule=Host(`${API_DOMAIN}`) && (PathPrefix(`/api/v1/webhooks`) || PathPrefix(`/api/v1/auth/google`) || PathPrefix(`/health`))'
       - traefik.http.routers.marketplace-api.entrypoints=websecure
       - traefik.http.routers.marketplace-api.tls.certresolver=letsencrypt
       - traefik.http.routers.marketplace-api.service=marketplace-api
       - traefik.http.services.marketplace-api.loadbalancer.server.port=4410
+      # HTTP -> HTTPS
+      - 'traefik.http.routers.marketplace-api-http.rule=Host(`${API_DOMAIN}`)'
+      - traefik.http.routers.marketplace-api-http.entrypoints=web
+      - traefik.http.routers.marketplace-api-http.middlewares=marketplace-api-https
+      - traefik.http.routers.marketplace-api-http.service=marketplace-api
+      - traefik.http.middlewares.marketplace-api-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.marketplace-api-https.redirectscheme.permanent=true
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -189,13 +209,13 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: storefront
-        API_INTERNAL_URL: http://api:4410
+        API_INTERNAL_URL: http://dondeki-api:4410
         NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
         NEXT_PUBLIC_SELLER_URL: https://${SELLER_DOMAIN:?definir SELLER_DOMAIN}
     image: marketplace/storefront:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://api:4410
+      API_INTERNAL_URL: http://dondeki-api:4410
     expose:
       - '3000'
     networks:
@@ -209,6 +229,13 @@ services:
       - traefik.http.routers.marketplace-storefront.tls.certresolver=letsencrypt
       - traefik.http.routers.marketplace-storefront.service=marketplace-storefront
       - traefik.http.services.marketplace-storefront.loadbalancer.server.port=3000
+      # HTTP -> HTTPS
+      - 'traefik.http.routers.marketplace-storefront-http.rule=Host(`${STOREFRONT_DOMAIN}`)'
+      - traefik.http.routers.marketplace-storefront-http.entrypoints=web
+      - traefik.http.routers.marketplace-storefront-http.middlewares=marketplace-storefront-https
+      - traefik.http.routers.marketplace-storefront-http.service=marketplace-storefront
+      - traefik.http.middlewares.marketplace-storefront-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.marketplace-storefront-https.redirectscheme.permanent=true
     depends_on:
       - api
 
@@ -218,12 +245,12 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: seller
-        API_INTERNAL_URL: http://api:4410
+        API_INTERNAL_URL: http://dondeki-api:4410
         NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
     image: marketplace/seller:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://api:4410
+      API_INTERNAL_URL: http://dondeki-api:4410
     expose:
       - '3000'
     networks:
@@ -237,6 +264,13 @@ services:
       - traefik.http.routers.marketplace-seller.tls.certresolver=letsencrypt
       - traefik.http.routers.marketplace-seller.service=marketplace-seller
       - traefik.http.services.marketplace-seller.loadbalancer.server.port=3000
+      # HTTP -> HTTPS
+      - 'traefik.http.routers.marketplace-seller-http.rule=Host(`${SELLER_DOMAIN}`)'
+      - traefik.http.routers.marketplace-seller-http.entrypoints=web
+      - traefik.http.routers.marketplace-seller-http.middlewares=marketplace-seller-https
+      - traefik.http.routers.marketplace-seller-http.service=marketplace-seller
+      - traefik.http.middlewares.marketplace-seller-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.marketplace-seller-https.redirectscheme.permanent=true
     depends_on:
       - api
 
@@ -246,11 +280,11 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: admin
-        API_INTERNAL_URL: http://api:4410
+        API_INTERNAL_URL: http://dondeki-api:4410
     image: marketplace/admin:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://api:4410
+      API_INTERNAL_URL: http://dondeki-api:4410
     expose:
       - '3000'
     networks:
@@ -264,6 +298,13 @@ services:
       - traefik.http.routers.marketplace-admin.tls.certresolver=letsencrypt
       - traefik.http.routers.marketplace-admin.service=marketplace-admin
       - traefik.http.services.marketplace-admin.loadbalancer.server.port=3000
+      # HTTP -> HTTPS
+      - 'traefik.http.routers.marketplace-admin-http.rule=Host(`${ADMIN_DOMAIN}`)'
+      - traefik.http.routers.marketplace-admin-http.entrypoints=web
+      - traefik.http.routers.marketplace-admin-http.middlewares=marketplace-admin-https
+      - traefik.http.routers.marketplace-admin-http.service=marketplace-admin
+      - traefik.http.middlewares.marketplace-admin-https.redirectscheme.scheme=https
+      - traefik.http.middlewares.marketplace-admin-https.redirectscheme.permanent=true
     depends_on:
       - api
 

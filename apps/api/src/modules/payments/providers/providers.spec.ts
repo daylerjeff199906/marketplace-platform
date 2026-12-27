@@ -2,6 +2,7 @@ import { createHmac } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import { ErrorCode } from '@marketplace/contracts';
 import type { PrismaClient } from '@marketplace/database';
+import { DisabledPaymentProvider } from './disabled-payment.provider.js';
 import { FakePaymentProvider } from './fake-payment.provider.js';
 import { MercadoPagoPaymentProvider } from './mercadopago-payment.provider.js';
 import type { CreateChargeInput } from './payment-provider.js';
@@ -268,5 +269,19 @@ describe('proveedor simulado: firma del webhook', () => {
         })
       ).valid,
     ).toBe(false);
+  });
+});
+
+describe('Sin cobros (modo vitrina)', () => {
+  it('se puede resolver de forma asíncrona (no es «thenable») y la API arranca', async () => {
+    const provider = new DisabledPaymentProvider();
+    await expect(Promise.resolve(provider)).resolves.toBe(provider);
+  });
+
+  it('cualquier intento de cobrar falla con SALES_DISABLED', () => {
+    const provider = new DisabledPaymentProvider();
+    expect(() => provider.createCharge()).toThrow(
+      expect.objectContaining({ code: ErrorCode.SALES_DISABLED }),
+    );
   });
 });

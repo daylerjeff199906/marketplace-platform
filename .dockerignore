@@ -11,3 +11,5 @@ packages/database/src/generated
 coverage
 docs
 prompts
+# Respaldos con datos personales: nunca dentro de una imagen.
+**/backups

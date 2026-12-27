@@ -21,24 +21,11 @@ Dokploy ya instala y opera **Traefik**: no se incluye Caddy ni nginx. El compose
 
 ## Primer arranque (base nueva)
 
-Ejecuta los jobs de release **una sola vez** (perfil `release`; no arrancan con `up`). Desde un checkout en el servidor con `infra/.env.dokploy`:
+No hay que ejecutar nada a mano: los servicios `migrate` (`prisma migrate deploy`) y `bootstrap` (super administrador y categorías, idempotente) corren solos en cada despliegue, y `api` y `worker` esperan a que las migraciones terminen.
 
-```bash
-# Migraciones versionadas (prisma migrate deploy; nunca seeds ni db push)
-pnpm dokploy:migrate
+Antes del primer despliegue completa **todas** las variables de `infra/.env.dokploy.example`. Los dominios se incorporan al construir los frontends: si cambias uno, hay que volver a desplegar (reconstruir).
 
-# Super administrador + categorías iniciales (idempotente)
-BOOTSTRAP_ADMIN_EMAIL=admin@tudominio.com pnpm dokploy:bootstrap
-```
-
-Alternativa desde el panel de Dokploy: usa la terminal/ejecución de comandos del servicio para correr el equivalente:
-
-```bash
-docker compose --profile release run --rm migrate
-docker compose --profile release run --rm bootstrap
-```
-
-Sin `BOOTSTRAP_ADMIN_PASSWORD` se genera una contraseña aleatoria y se imprime **una vez** en la terminal.
+Comprobación: `https://<API_DOMAIN>/health/ready` responde 200.
 
 ## Rutas públicas
 
@@ -47,9 +34,9 @@ Sin `BOOTSTRAP_ADMIN_PASSWORD` se genera una contraseña aleatoria y se imprime 
 | `STOREFRONT_DOMAIN` | `storefront:3000` | Tienda |
 | `SELLER_DOMAIN` | `seller:3000` | Panel del vendedor |
 | `ADMIN_DOMAIN` | `admin:3000` | Backoffice |
-| `API_DOMAIN` | `api:4410` | Solo `/api/v1/webhooks/*` y `/api/v1/auth/google/*` |
+| `API_DOMAIN` | `api:4410` | Solo `/api/v1/webhooks/*`, `/api/v1/auth/google/*` y `/health/*` |
 
-Los frontends llaman a la API por la red interna (`http://api:4410`) mediante los rewrites de Next. La API no se publica entera.
+Los frontends llaman a la API por la red interna (`http://dondeki-api:4410`) mediante los rewrites de Next. La API no se publica entera.
 
 ## Actualizaciones y rollback
 
@@ -62,5 +49,5 @@ Los frontends llaman a la API por la red interna (`http://api:4410`) mediante lo
 
 - **Backups**: `infra/scripts/backup.sh ./backups` (programa una tarea periódica). Verifica la restauración.
 - **Postgres/Redis**: quedan en la red interna del proyecto Compose, sin puertos publicados. Para producción seria, considera PostgreSQL gestionado con PITR.
-- **Salud**: los contenedores tienen `HEALTHCHECK`; la API expone `/health/live` y `/health/ready` en la red interna.
+- **Salud**: los contenedores tienen `HEALTHCHECK`; la API expone `/health/live` y `/health/ready` (también en `API_DOMAIN`).
 - **Secretos**: solo en el panel de Dokploy o en `infra/.env.dokploy` (ignorado por Git). Nunca en `NEXT_PUBLIC_*`.

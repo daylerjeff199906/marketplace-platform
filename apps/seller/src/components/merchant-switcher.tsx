@@ -32,6 +32,8 @@ export function MerchantSwitcher({
           setBusy(true);
           try {
             await createApiClient({ app: 'seller' }).seller.selectMerchant(e.target.value);
+            // La ruta actual puede ser un registro del comercio anterior (daría 404).
+            router.push('/dashboard');
             router.refresh();
           } finally {
             setBusy(false);

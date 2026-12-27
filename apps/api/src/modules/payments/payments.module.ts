@@ -1,7 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ErrorCode } from '@marketplace/contracts';
 import { SecretBox } from '@marketplace/core';
-import { AppError } from '../../shared/http/app-error.js';
 import { APP_CONFIG, type AppConfig } from '../../config/app-config.js';
 import { PRISMA } from '../../shared/prisma/prisma.module.js';
 import type { PrismaClient } from '@marketplace/database';
@@ -13,6 +11,7 @@ import { ConnectionsService } from './connections.service.js';
 import { LedgerService } from './ledger.service.js';
 import { PaymentProcessorService } from './payment-processor.service.js';
 import { PaymentsService } from './payments.service.js';
+import { DisabledPaymentProvider } from './providers/disabled-payment.provider.js';
 import { FakePaymentProvider } from './providers/fake-payment.provider.js';
 import { MercadoPagoPaymentProvider } from './providers/mercadopago-payment.provider.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from './providers/payment-provider.js';
@@ -50,21 +49,7 @@ import { WebhooksController } from './webhooks.controller.js';
             fetch,
           );
         }
-        if (config.PAYMENT_PROVIDER === 'none') {
-          // Modo vitrina: no hay cobros. Cualquier intento de usar el proveedor falla con SALES_DISABLED.
-          return new Proxy({ name: 'fake', simulated: false } as unknown as PaymentProvider, {
-            get: (target, prop) =>
-              prop in target
-                ? Reflect.get(target, prop)
-                : () => {
-                    throw new AppError(
-                      ErrorCode.SALES_DISABLED,
-                      'Los cobros en línea aún no están habilitados.',
-                      409,
-                    );
-                  },
-          });
-        }
+        if (config.PAYMENT_PROVIDER === 'none') return new DisabledPaymentProvider();
         // Proveedor simulado: el entorno de producción lo rechaza al arrancar (config) y 404 en sus rutas de prueba.
         return new FakePaymentProvider(prisma, config.TOKEN_ENCRYPTION_KEY, config.STOREFRONT_URL);
       },
