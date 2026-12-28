@@ -105,7 +105,6 @@ SALES_MODE=catalog
 PLATFORM_WHATSAPP=
 
 # Correo (paso 6)
-EMAIL_PROVIDER=resend
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
 RESEND_FROM_NAME=AquíYa
@@ -200,13 +199,7 @@ Sin `RESEND_API_KEY` el `worker` no arranca.
 **Con la dirección de la marca** (`no-reply@aquiya.wayri.site`):
 
 1. Resend → **Domains → Add Domain** → `aquiya.wayri.site`.
-2. Crea en el DNS los registros que muestre Resend, copiando sus valores. Los nombres quedan así:
-
-   | Tipo | Nombre | Valor |
-   |---|---|---|
-   | MX | `send.aquiya` | el que muestre Resend, prioridad `10` |
-   | TXT | `send.aquiya` | el `v=spf1 …` que muestre Resend |
-   | TXT | `resend._domainkey.aquiya` | la clave `p=…` que muestre Resend |
+2. Si Resend muestra **Auto configure** (GoDaddy), úsalo: crea los registros solo. Si no, créalos a mano copiando tipo, nombre y valor tal como los muestra (hoy son un `TXT` para DKIM y registros `CNAME` para el envío). Copia cada valor completo: en pantalla aparece recortado con `[…]`.
 
    En Cloudflare, con **DNS only**.
 3. Pulsa **Verify** (puede tardar de minutos a horas).
