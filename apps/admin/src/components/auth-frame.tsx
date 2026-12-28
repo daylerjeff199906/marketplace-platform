@@ -17,7 +17,7 @@ export async function AuthFrame({
   const config = await getConfig();
   return (
     <AuthShell
-      appName={`${config?.appName ?? 'dondeki'} · Admin`}
+      appName={`${config?.appName ?? 'AquíYa'} · Admin`}
       audience="admin"
       title={title}
       {...(subtitle ? { subtitle } : {})}

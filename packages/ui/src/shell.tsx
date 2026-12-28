@@ -340,7 +340,7 @@ export function AppShell({
         <div className="flex h-16 items-center justify-between border-b border-cloud px-4">
           {!collapsed ? (
             <span className="flex min-w-0 items-center gap-2">
-              <BrandLogo name={brand} className="h-6 shrink-0" />
+              <BrandLogo name={brand} className="h-7 shrink-0" />
               {badge ? (
                 <span className="whitespace-nowrap rounded-badge border border-cloud px-1.5 py-0.5 text-[11px] font-medium text-steel">
                   {badge}
@@ -370,7 +370,7 @@ export function AppShell({
           <aside className="absolute inset-y-0 left-0 w-[280px] max-w-[85vw] border-r border-cloud bg-snow">
             <div className="flex h-16 items-center justify-between border-b border-cloud px-4">
               <span className="flex min-w-0 items-center gap-2">
-                <BrandLogo name={brand} className="h-6 shrink-0" />
+                <BrandLogo name={brand} className="h-7 shrink-0" />
                 {badge ? (
                   <span className="whitespace-nowrap rounded-badge border border-cloud px-1.5 py-0.5 text-[11px] font-medium text-steel">
                     {badge}

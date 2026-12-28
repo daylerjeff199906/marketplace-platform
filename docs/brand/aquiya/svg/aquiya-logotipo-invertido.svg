@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="380" height="120" viewBox="0 0 380 120" role="img" aria-label="AquíYa">
+<g transform="translate(1 -10)">
+<g fill="none" stroke="#FFFFFF" stroke-width="13.5">
+<circle cx="30" cy="70" r="23.25"/><path d="M53.25 40V100"/>
+<circle cx="97" cy="70" r="23.25"/><path d="M120.25 40V126"/>
+<path d="M145.75 40V70A23.25 23.25 0 0 0 192.25 70V40M192.25 40V100"/>
+<path d="M217.75 40V100"/>
+</g>
+<path d="M212.5 30L227 15" fill="none" stroke="#84CC16" stroke-width="12"/>
+<path fill="#84CC16" d="M231 40H246L260.5 79.2L275 40H290L258.2 126H243.2L253 99.5Z"/>
+<g fill="none" stroke="#84CC16" stroke-width="13.5"><circle cx="323" cy="70" r="23.25"/><path d="M346.25 40V100"/></g>
+<circle cx="368.5" cy="91.5" r="8.5" fill="#84CC16"/>
+</g>
+</svg>

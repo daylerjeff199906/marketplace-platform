@@ -217,7 +217,7 @@ async function main() {
     if (generated) {
       const file = env('BOOTSTRAP_CREDENTIALS_FILE');
       const note = [
-        `Super administrador de ${env('APP_NAME') ?? 'dondeki'}`,
+        `Super administrador de ${env('APP_NAME') ?? 'AquíYa'}`,
         `Correo: ${email}`,
         `Contraseña inicial: ${generated}`,
         '',

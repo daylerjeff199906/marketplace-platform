@@ -60,7 +60,7 @@ export function SiteHeader({
     <header className="sticky top-0 z-30 border-b border-cloud bg-snow">
       <div className="mx-auto flex max-w-9xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
         <Link href="/" className="shrink-0" aria-label={`${appName}, ir al inicio`}>
-          <BrandLogo name={appName} className="h-8 sm:h-9" priority />
+          <BrandLogo name={appName} className="h-9 sm:h-10" priority />
         </Link>
         <SearchBox id="q" className="hidden flex-1 md:flex" />
         <nav

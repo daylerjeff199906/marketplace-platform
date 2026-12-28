@@ -3,7 +3,7 @@ import { getConfig } from '../lib/api';
 
 /** Manifiesto web: permite instalar la app en el teléfono con el icono de la marca. */
 export default async function manifest(): Promise<MetadataRoute.Manifest> {
-  const name = (await getConfig())?.appName ?? 'dondeki';
+  const name = (await getConfig())?.appName ?? 'AquíYa';
   return {
     name: `${name} · Mi negocio`,
     short_name: 'Mi negocio',

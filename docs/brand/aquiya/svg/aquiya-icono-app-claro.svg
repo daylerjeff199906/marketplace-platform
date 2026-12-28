@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="AquíYa">
+<rect width="256" height="256" rx="58" fill="#FAFAF9"/>
+<g transform="translate(43 25.15) scale(1.7)">
+<path fill="#84CC16" d="M50 2C23 2 4 22.5 4 48C4 77 32 100 45 116Q50 122 55 116C68 100 96 77 96 48C96 22.5 77 2 50 2Z"/>
+<path fill="#FDE68A" d="M25 38V30Q25 22 33 22H67Q75 22 75 30V38A8.333 8.333 0 0 1 58.333 38A8.333 8.333 0 0 1 41.667 38A8.333 8.333 0 0 1 25 38Z"/>
+<path fill="#FFFFFF" d="M30 52H70V76Q70 84 62 84H38Q30 84 30 76Z"/>
+<path fill="none" stroke="#14532D" stroke-width="4.6" stroke-linecap="round" d="M42 61V63Q42 73 50 73Q58 73 58 63V61"/>
+</g>
+</svg>

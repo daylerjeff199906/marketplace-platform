@@ -1,54 +1,67 @@
-# Poner dondeki en producción con Dokploy, paso a paso
+# Poner AquíYa en producción con Dokploy, paso a paso
 
 | Dirección | Qué es |
 |---|---|
-| `https://dondeki.wayri.site` | Tienda pública |
-| `https://negocios.dondeki.wayri.site` | Panel del vendedor |
-| `https://admin.dondeki.wayri.site` | Administración |
-| `https://api.dondeki.wayri.site` | API (solo webhooks, Google y `/health`) |
+| `https://aquiya.wayri.site` | Tienda pública |
+| `https://aquiya.vendedor.wayri.site` | Panel del vendedor |
+| `https://aquiya.admin.wayri.site` | Administración |
+| `https://aquiya.api.wayri.site` | API (solo webhooks, Google y `/health`) |
 
 Servidor: `45.232.148.245`. Sigue los pasos en orden.
 
 ---
 
-## 0. Subir las correcciones a GitHub (en tu PC)
+## 0. Subir los cambios a GitHub (en tu PC)
 
-Dokploy construye desde GitHub (`daylerjeff199906/marketplace-platform`, rama `main`). Si las correcciones no están subidas, desplegar no cambia nada.
+Dokploy construye desde GitHub (`daylerjeff199906/marketplace-platform`, rama `main`). Si los cambios no están subidos, desplegar no cambia nada.
 
 ```powershell
-git -C D:\FREELANCE\marketplace add .dockerignore apps docs infra packages
+git -C D:\FREELANCE\marketplace add .env.example AGENTS.md README.md apps docs infra packages
 ```
 
 ```powershell
-git -C D:\FREELANCE\marketplace commit -m "Corregir el arranque de producción en modo vitrina y el despliegue en Dokploy"
+git -C D:\FREELANCE\marketplace commit -m "Cambiar la marca a AquíYa"
 ```
 
 ```powershell
 git -C D:\FREELANCE\marketplace push origin main
 ```
 
-Si tienes activado el despliegue automático en Dokploy, el `push` ya inicia un despliegue. Haz antes los pasos 1 y 2 para no desplegar dos veces.
+Si tienes el despliegue automático en Dokploy, haz antes los pasos 1 y 2 para no desplegar dos veces.
 
 ---
 
 ## 1. DNS
 
-En el proveedor del dominio `wayri.site`, crea estos registros:
+Hoy `wayri.site` usa el DNS de **GoDaddy** (`ns65/ns66.domaincontrol.com`), no el de Cloudflare. Crea los registros donde estén los servidores de nombres.
 
 | Tipo | Nombre | Valor |
 |---|---|---|
-| A | `negocios.dondeki` | `45.232.148.245` |
-| A | `admin.dondeki` | `45.232.148.245` |
+| A | `aquiya` | `45.232.148.245` |
+| A | `aquiya.vendedor` | `45.232.148.245` |
+| A | `aquiya.admin` | `45.232.148.245` |
+| A | `aquiya.api` | `45.232.148.245` |
 
-`dondeki` y `api.dondeki` ya existen. Comprueba los nuevos antes de desplegar, o no se emitirá el certificado HTTPS:
+### Con GoDaddy (lo más simple)
+
+GoDaddy → **Mis productos** → `wayri.site` → **DNS** → **Agregar registro**. Escribe solo el nombre de la tabla, sin `.wayri.site`.
+
+### Si prefieres Cloudflare
+
+1. En Cloudflare, **Add a site** → `wayri.site`, plan gratuito.
+2. Cloudflare importa los registros. **Compáralos uno por uno con los de GoDaddy antes de seguir**: tus otros proyectos de `wayri.site` dependen de ellos.
+3. En GoDaddy, cambia los servidores de nombres por los dos que indique Cloudflare.
+4. En **DNS → Records**, crea los cuatro registros con **Proxy status: DNS only** (nube gris).
+
+La nube gris es obligatoria aquí: el certificado gratuito de Cloudflare no cubre `aquiya.vendedor.wayri.site` (dos niveles). Los certificados los emite Traefik en tu servidor.
+
+### Comprobar antes de desplegar
 
 ```powershell
-nslookup negocios.dondeki.wayri.site 1.1.1.1
+"aquiya","aquiya.vendedor","aquiya.admin","aquiya.api" | ForEach-Object { nslookup "$_.wayri.site" 1.1.1.1 }
 ```
 
-```powershell
-nslookup admin.dondeki.wayri.site 1.1.1.1
-```
+Cada uno debe responder `45.232.148.245`.
 
 ---
 
@@ -56,36 +69,34 @@ nslookup admin.dondeki.wayri.site 1.1.1.1
 
 ### 2.1 General
 
-Ya tienes el servicio creado. Revisa que tenga:
-
 - Tipo: **Compose**
 - Repositorio: `daylerjeff199906/marketplace-platform`, rama `main`
 - **Compose Path**: `./infra/compose.dokploy.yml`
 
 ### 2.2 Domains
 
-Déjala **vacía**. Las rutas ya están declaradas en el compose. Si añades dominios ahí, Traefik recibe rutas duplicadas y deja de enrutar.
+Déjala **vacía**. Las rutas ya están declaradas en el compose.
 
 ### 2.3 Environment
 
-> **Importante:** si ya desplegaste antes, **no cambies** `POSTGRES_PASSWORD`, `TOKEN_ENCRYPTION_KEY`, `S3_ACCESS_KEY` ni `S3_SECRET_KEY`. La base y los archivos ya creados dejarían de abrir. Solo corrige los dominios y añade lo que falte.
+> **Importante:** como ya desplegaste antes, **no cambies** `POSTGRES_PASSWORD`, `TOKEN_ENCRYPTION_KEY`, `S3_ACCESS_KEY` ni `S3_SECRET_KEY`. La base y los archivos ya creados dejarían de abrir. Cambia solo los dominios y los nombres.
 
 ```env
-STOREFRONT_DOMAIN=dondeki.wayri.site
-SELLER_DOMAIN=negocios.dondeki.wayri.site
-ADMIN_DOMAIN=admin.dondeki.wayri.site
-API_DOMAIN=api.dondeki.wayri.site
+STOREFRONT_DOMAIN=aquiya.wayri.site
+SELLER_DOMAIN=aquiya.vendedor.wayri.site
+ADMIN_DOMAIN=aquiya.admin.wayri.site
+API_DOMAIN=aquiya.api.wayri.site
 
-APP_NAME=dondeki
+APP_NAME=AquíYa
 
-# Secretos (ver abajo cómo generarlos; conserva los que ya tengas)
+# Secretos (conserva los que ya tienes)
 POSTGRES_PASSWORD=
 REDIS_PASSWORD=
 S3_ACCESS_KEY=
 S3_SECRET_KEY=
 TOKEN_ENCRYPTION_KEY=
 
-# Super administrador (usa tu correo real; contraseña de 12 caracteres o más)
+# Super administrador (tu correo real; contraseña de 12 caracteres o más)
 BOOTSTRAP_ADMIN_EMAIL=
 BOOTSTRAP_ADMIN_PASSWORD=
 
@@ -93,25 +104,24 @@ BOOTSTRAP_ADMIN_PASSWORD=
 SALES_MODE=catalog
 PLATFORM_WHATSAPP=
 
-# Correo
+# Correo (paso 6)
 EMAIL_PROVIDER=resend
 RESEND_API_KEY=
 RESEND_FROM_EMAIL=
-RESEND_FROM_NAME=dondeki
+RESEND_FROM_NAME=AquíYa
+
+# Google (paso 7). Deja none hasta tener las credenciales.
+OIDC_PROVIDER=none
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
 ```
 
-Para generar secretos **nuevos**, en la terminal del servidor:
+Para generar secretos **nuevos** (solo en una instalación desde cero):
 
 ```bash
 openssl rand -hex 24      # contraseñas y claves S3 (una vez por cada una)
 openssl rand -base64 32   # solo TOKEN_ENCRYPTION_KEY
 ```
-
-Notas:
-
-- `RESEND_API_KEY` es obligatoria: sin ella el `worker` (correos) no arranca.
-- `RESEND_FROM_EMAIL` debe ser de un dominio verificado en Resend.
-- `PLATFORM_WHATSAPP` es opcional: solo dígitos con código de país, por ejemplo `51999999999`.
 
 Guarda con **Save**.
 
@@ -119,41 +129,37 @@ Guarda con **Save**.
 
 ## 3. Desplegar
 
-Pulsa **Deploy** y espera. La primera construcción puede tardar bastante (cuatro aplicaciones).
-
-Los servicios `migrate` y `bootstrap` corren solos y terminan: es normal verlos detenidos con código `0`.
-
-### Comprobar
+Pulsa **Deploy** (no basta con reiniciar: los dominios se fijan al construir). Los servicios `migrate` y `bootstrap` corren solos y terminan: es normal verlos detenidos con código `0`.
 
 ```bash
-curl -i https://api.dondeki.wayri.site/health/ready
+curl -i https://aquiya.api.wayri.site/health/ready
 ```
 
 Debe responder **200**. Luego abre:
 
-- https://dondeki.wayri.site — ya no debe decir «No pudimos conectar con el servidor».
-- https://negocios.dondeki.wayri.site/ingresar
-- https://admin.dondeki.wayri.site
+- https://aquiya.wayri.site
+- https://aquiya.vendedor.wayri.site/ingresar
+- https://aquiya.admin.wayri.site
+
+Las direcciones anteriores (`dondeki…`) dejan de responder.
 
 ---
 
 ## 4. Restaurar tus datos (Wayri, Temu y Quesos niepos)
 
-Hazlo solo cuando el paso 3 responda bien.
+Hazlo solo cuando el paso 3 responda bien, y solo si todavía no lo hiciste.
 
 > Esto **reemplaza toda la base de producción**, incluidas las cuentas que existan allí. El script guarda antes una copia en `antes/`.
 
-El paquete tiene datos personales y contraseñas cifradas. No lo compartas ni lo subas a GitHub.
+El paquete conserva el nombre anterior (`dondeki-produccion`). Tiene datos personales y contraseñas cifradas: no lo compartas ni lo subas a GitHub.
 
-### 4.1 Copiarlo al servidor (desde tu PC)
-
-Cambia `USUARIO` por tu usuario SSH:
+Desde tu PC, cambiando `USUARIO` por tu usuario SSH:
 
 ```powershell
 scp D:\FREELANCE\marketplace\backups\dondeki-produccion.tar.gz USUARIO@45.232.148.245:~/
 ```
 
-### 4.2 Restaurar (en el servidor)
+En el servidor:
 
 ```bash
 tar -xzf dondeki-produccion.tar.gz
@@ -161,23 +167,17 @@ cd dondeki-produccion
 docker compose ls
 ```
 
-En la lista, copia el nombre del proyecto de dondeki y úsalo aquí:
+Copia de la lista el nombre del proyecto y úsalo aquí:
 
 ```bash
 bash restaurar.sh NOMBRE_DEL_PROYECTO
 ```
 
-Escribe `SI` cuando lo pida. Al final debe decir `192 archivos subidos` y `Listo.`
-
-### 4.3 Borrar el paquete del servidor
-
-Cuando hayas comprobado que todo está bien:
+Escribe `SI` cuando lo pida. Al final debe decir `192 archivos subidos` y `Listo.` Cuando compruebes que todo está bien, borra el paquete del servidor:
 
 ```bash
 cd ~ && rm -rf dondeki-produccion dondeki-produccion.tar.gz
 ```
-
-Esto también borra la copia previa de `antes/`. Si quieres conservarla, cópiala primero a otro sitio.
 
 ---
 
@@ -187,27 +187,63 @@ Esto también borra la copia previa de `antes/`. Si quieres conservarla, cópial
 - **Administración:** el primer ingreso pide configurar la verificación en dos pasos.
 - **Otros usuarios:** entran con «Olvidé mi contraseña».
 - **Catálogo:** se verá vacío hasta que publiques los productos; se importaron como borrador.
-- **Categorías:** en el siguiente despliegue se añaden las categorías iniciales junto a las tuyas. Puedes desactivar desde Administración las que sobren.
-- `BOOTSTRAP_ADMIN_EMAIL` debe ser tu correo: si pones otro, el siguiente despliegue crea un segundo super administrador.
+- `BOOTSTRAP_ADMIN_EMAIL` debe ser tu correo: con otro, el siguiente despliegue crea un segundo super administrador.
 
 ---
 
-## URLs y redirecciones
+## 6. Correo con Resend
 
-Las redirecciones van en el compose: no hay que crearlas en Dokploy ni en el DNS.
+Sin `RESEND_API_KEY` el `worker` no arranca.
+
+**Opción rápida:** si ya tienes un dominio verificado en Resend (el que usa tu `.env` local), pon ese mismo remitente en `RESEND_FROM_EMAIL`.
+
+**Con la dirección de la marca** (`no-reply@aquiya.wayri.site`):
+
+1. Resend → **Domains → Add Domain** → `aquiya.wayri.site`.
+2. Crea en el DNS los registros que muestre Resend, copiando sus valores. Los nombres quedan así:
+
+   | Tipo | Nombre | Valor |
+   |---|---|---|
+   | MX | `send.aquiya` | el que muestre Resend, prioridad `10` |
+   | TXT | `send.aquiya` | el `v=spf1 …` que muestre Resend |
+   | TXT | `resend._domainkey.aquiya` | la clave `p=…` que muestre Resend |
+
+   En Cloudflare, con **DNS only**.
+3. Pulsa **Verify** (puede tardar de minutos a horas).
+4. **API Keys → Create API Key**, permiso *Sending access*. Va en `RESEND_API_KEY`.
+
+El plan gratuito de Resend limita la cantidad de dominios.
+
+---
+
+## 7. Acceso con Google
+
+En [Google Cloud Console](https://console.cloud.google.com), crea o elige un proyecto y abre **Google Auth Platform**.
+
+1. **Branding:** nombre `AquíYa`, correo de asistencia, página principal `https://aquiya.wayri.site` y dominio autorizado `wayri.site`.
+2. **Audience:** *External*. En *Testing* solo entran los usuarios de prueba que agregues; para todos, **Publish app**.
+3. **Clients → Create client → Web application.** En *Authorized redirect URIs*:
+
+   ```text
+   https://aquiya.wayri.site/api/v1/auth/google/callback
+   https://aquiya.vendedor.wayri.site/api/v1/auth/google/callback
+   ```
+
+4. Copia el ID y el secreto en Dokploy, cambia `OIDC_PROVIDER=google` y vuelve a desplegar.
+
+**Logo:** `docs/brand/aquiya/google/aquiya-google-120.png` (120 × 120). Google solo muestra nombre y logo después de **verificar la marca**, y eso exige una página de privacidad en `aquiya.wayri.site` (la tienda **todavía no la tiene**) y verificar `wayri.site` en Search Console. El acceso con Google funciona sin subir el logo.
+
+---
+
+## Redirecciones
+
+Van en el compose: no hay que crearlas en Dokploy ni en el DNS.
 
 | Desde | Va a |
 |---|---|
 | `http://` de los cuatro dominios | el mismo en `https://` |
-| «Ingresar» y «Registro» de vendedor en la tienda | `negocios.dondeki.wayri.site` |
+| «Ingresar» y «Registro» de vendedor en la tienda | `aquiya.vendedor.wayri.site` |
 | `/api/v1/*` en tienda, vendedor y admin | la API, por la red interna |
-
-Solo si activas el acceso con Google (`OIDC_PROVIDER=google`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), registra estos URI de redirección en Google Cloud:
-
-```text
-https://dondeki.wayri.site/api/v1/auth/google/callback
-https://negocios.dondeki.wayri.site/api/v1/auth/google/callback
-```
 
 ---
 
@@ -220,7 +256,8 @@ En Dokploy abre **Logs** y elige el contenedor.
 | «No pudimos conectar con el servidor» | Log de `api`. Suele ser una variable que falta: el mensaje dice cuál |
 | No llegan los correos | Log de `worker`; revisa `RESEND_API_KEY` y `RESEND_FROM_EMAIL` |
 | Error de contraseña en Postgres | Cambiaste `POSTGRES_PASSWORD` después del primer despliegue: vuelve a la anterior |
-| Certificado inválido o dominio que no abre | DNS (paso 1), y que **Domains** esté vacía |
-| «Vender» lleva a otro dominio | Corrige `SELLER_DOMAIN` y vuelve a desplegar (se fija al construir) |
+| Certificado inválido o dominio que no abre | DNS (paso 1), nube gris en Cloudflare, y que **Domains** esté vacía |
+| «Vender» lleva a otro dominio | Corrige `SELLER_DOMAIN` y vuelve a desplegar |
+| Google dice `redirect_uri_mismatch` | La URI del paso 7 no coincide letra por letra |
 
 Los backups periódicos de producción son aparte: `infra/scripts/backup.sh`.

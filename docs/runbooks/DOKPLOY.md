@@ -36,7 +36,7 @@ Comprobación: `https://<API_DOMAIN>/health/ready` responde 200.
 | `ADMIN_DOMAIN` | `admin:3000` | Backoffice |
 | `API_DOMAIN` | `api:4410` | Solo `/api/v1/webhooks/*`, `/api/v1/auth/google/*` y `/health/*` |
 
-Los frontends llaman a la API por la red interna (`http://dondeki-api:4410`) mediante los rewrites de Next. La API no se publica entera.
+Los frontends llaman a la API por la red interna (`http://aquiya-api:4410`) mediante los rewrites de Next. La API no se publica entera.
 
 ## Actualizaciones y rollback
 

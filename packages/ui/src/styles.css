@@ -1,6 +1,6 @@
 @import '@fontsource-variable/dm-sans';
 
-/* Tokens del Design System de dondeki. (docs/04_DESIGN_SYSTEM.md). Sin sombras, sin gradientes; lima para acción primaria. */
+/* Tokens del Design System de AquíYa. (docs/04_DESIGN_SYSTEM.md). Sin sombras, sin gradientes; lima para acción primaria. */
 @theme {
   --color-obsidian: #18181b;
   --color-graphite: #27272a;
@@ -13,7 +13,7 @@
   --color-cloud: #e4e4e7;
   --color-paper: #fafaf9;
   --color-snow: #ffffff;
-  /* Marca dondeki.: lima = acción primaria y estados activos (nunca texto pequeño sobre blanco); bosque = estructura
+  /* Marca AquíYa.: lima = acción primaria y estados activos (nunca texto pequeño sobre blanco); bosque = estructura
      y foco; amarillo suave = énfasis puntual. Sobre lima el texto va en grafito. */
   --color-lime: #84cc16;
   --color-lime-hover: #a3e635;

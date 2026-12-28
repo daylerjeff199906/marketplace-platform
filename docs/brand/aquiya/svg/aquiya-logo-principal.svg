@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="530" height="130" viewBox="0 0 530 130" role="img" aria-label="AquíYa">
+<g transform="translate(0 4)">
+<path fill="#84CC16" d="M50 2C23 2 4 22.5 4 48C4 77 32 100 45 116Q50 122 55 116C68 100 96 77 96 48C96 22.5 77 2 50 2Z"/>
+<path fill="#FDE68A" d="M25 38V30Q25 22 33 22H67Q75 22 75 30V38A8.333 8.333 0 0 1 58.333 38A8.333 8.333 0 0 1 41.667 38A8.333 8.333 0 0 1 25 38Z"/>
+<path fill="#FFFFFF" d="M30 52H70V76Q70 84 62 84H38Q30 84 30 76Z"/>
+<path fill="none" stroke="#14532D" stroke-width="4.6" stroke-linecap="round" d="M42 61V63Q42 73 50 73Q58 73 58 63V61"/>
+</g>
+<g transform="translate(112 -11.3) scale(1.1)">
+<g fill="none" stroke="#18181B" stroke-width="13.5">
+<circle cx="30" cy="70" r="23.25"/><path d="M53.25 40V100"/>
+<circle cx="97" cy="70" r="23.25"/><path d="M120.25 40V126"/>
+<path d="M145.75 40V70A23.25 23.25 0 0 0 192.25 70V40M192.25 40V100"/>
+<path d="M217.75 40V100"/>
+</g>
+<path d="M212.5 30L227 15" fill="none" stroke="#84CC16" stroke-width="12"/>
+<path fill="#14532D" d="M231 40H246L260.5 79.2L275 40H290L258.2 126H243.2L253 99.5Z"/>
+<g fill="none" stroke="#14532D" stroke-width="13.5"><circle cx="323" cy="70" r="23.25"/><path d="M346.25 40V100"/></g>
+<circle cx="368.5" cy="91.5" r="8.5" fill="#84CC16"/>
+</g>
+</svg>

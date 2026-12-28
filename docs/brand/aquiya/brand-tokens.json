@@ -1,6 +1,6 @@
 {
-  "brand": "Dondeki",
-  "version": "1.0.0",
+  "brand": "AquíYa",
+  "version": "2.0.0",
   "theme": "aprobado-lima",
   "colors": {
     "lime": "#84CC16",
@@ -23,8 +23,7 @@
   "spacing": [4, 8, 12, 16, 24, 32, 48, 64],
   "containerMaxWidth": 1280,
   "logo": {
-    "wordmark": "dondeki.",
-    "concept": "D con tienda, toldo amarillo y gesto amable",
-    "referenceFile": "dondeki-referencia-aprobada.png"
+    "wordmark": "aquíya.",
+    "concept": "Pin de ubicación con tienda, toldo amarillo y gesto amable"
   }
 }

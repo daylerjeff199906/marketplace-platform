@@ -76,7 +76,7 @@ export function AuthShell({
           aria-label={`Acerca de ${appName}`}
           className="hidden flex-col justify-between bg-forest p-10 text-snow lg:flex"
         >
-          <BrandLogo variant="invertido" name={appName} className="h-9" />
+          <BrandLogo variant="invertido" name={appName} className="h-10" />
           <div>
             <p className="text-[13px] font-medium uppercase tracking-wide text-sun">
               {copy.eyebrow}
@@ -101,7 +101,7 @@ export function AuthShell({
         </aside>
         <section className="flex flex-col justify-center px-6 py-10 sm:px-12 sm:py-14">
           <div className="mb-8 lg:hidden">
-            <BrandLogo name={appName} className="h-8" />
+            <BrandLogo name={appName} className="h-9" />
           </div>
           <div className="mx-auto w-full max-w-[400px]">
             <h1 className="text-[28px] font-semibold leading-tight sm:text-[32px]">{title}</h1>

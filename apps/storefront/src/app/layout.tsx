@@ -7,7 +7,7 @@ import type { CategoryNodeDto } from '@marketplace/contracts';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const name = (await getConfig())?.appName ?? 'dondeki';
+  const name = (await getConfig())?.appName ?? 'AquíYa';
   const description = `${name}, muchas tiendas, un solo lugar: descubre productos de negocios locales y pídelos directo por WhatsApp.`;
   return {
     metadataBase: new URL(STOREFRONT_URL),
@@ -39,7 +39,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <TestModeBanner show={config?.testMode ?? false} />
         <SiteHeader
-          appName={config?.appName ?? 'dondeki'}
+          appName={config?.appName ?? 'AquíYa'}
           me={me}
           cartCount={cartCount}
           showCart={online}
@@ -49,7 +49,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <footer className="mt-24 border-t border-cloud bg-snow">
           <div className="mx-auto flex max-w-9xl flex-wrap items-center justify-between gap-3 px-4 py-8 text-[13px] text-fog sm:px-6">
             <p>
-              © {new Date().getFullYear()} {config?.appName ?? 'dondeki'} · Precios en soles (PEN)
+              © {new Date().getFullYear()} {config?.appName ?? 'AquíYa'} · Precios en soles (PEN)
             </p>
             <p>
               {config

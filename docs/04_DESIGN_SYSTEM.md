@@ -1,6 +1,6 @@
 # 04 — Design System del Marketplace (adaptación Awesomic)
 
-> Referencia suministrada: `REFERENCIA_AWESOMIC_ORIGINAL.txt`. Adaptación de lenguaje visual, NO clon visual de una marca existente. Identidad propia: **dondeki.** (guía de marca aprobada, ver «Marca» abajo).
+> Referencia suministrada: `REFERENCIA_AWESOMIC_ORIGINAL.txt`. Adaptación de lenguaje visual, NO clon visual de una marca existente. Identidad propia: **AquíYa** (ver «Marca» abajo).
 
 ## Personalidad y dirección visual
 
@@ -125,7 +125,7 @@
 
 ## Marca
 
-- Nombre: **dondeki.** (`APP_NAME=dondeki`; antes «sumatia»). Eslogan «¿Dónde? Aquí.»; propuesta «Muchas tiendas. Un solo lugar.». Paquete en `docs/brand/dondeki/` (SVG de trazados, README, `brand-tokens.json`, `referencia-aprobada.png`). La guía de diseño web (skill «dondeki-web») fija: Poppins para títulos y marca, Inter para interfaz; **pendiente de adoptar** (hoy se usa DM Sans, ver abajo).
+- Nombre: **AquíYa** (`APP_NAME=AquíYa`; antes «dondeki.» y «sumatia»). Logotipo `aquíya.`; propuesta «Muchas tiendas. Un solo lugar.». Paquete en `docs/brand/aquiya/` (SVG de trazados, README, `brand-tokens.json`, logo para Google). Tipografías previstas: Poppins para títulos, Inter para interfaz; **pendiente de adoptar** (hoy se usa DM Sans, ver abajo).
 - En la interfaz se usa `BrandLogo` de `@marketplace/ui`: `principal` sobre fondo claro (cabecera de la tienda, panel lateral), `invertido` sobre fondo oscuro (panel de marca de las pantallas de acceso) e `isotipo` en espacios reducidos (menú lateral contraído). Los SVG se sirven desde `public/brand/` de cada app.
 - Iconos por convención de archivos de Next en `src/app/` de cada app: `favicon.ico` (16/32/48), `icon.svg` (icono de app: isotipo sobre bosque), `apple-icon.png` (180, fondo bosque a sangre). La tienda tiene además `opengraph-image.png` (1200×630) y, junto con el panel de vendedor, `manifest.ts` con iconos 192/512 en `public/icons/`.
 - Nunca deformar, recolorear ni agregar sombras o degradados al logo; el lima no se usa como texto pequeño sobre blanco.

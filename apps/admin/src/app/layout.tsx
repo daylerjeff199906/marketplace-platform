@@ -5,7 +5,7 @@ import { getConfig } from '../lib/api';
 import './globals.css';
 
 export async function generateMetadata(): Promise<Metadata> {
-  const name = (await getConfig())?.appName ?? 'dondeki';
+  const name = (await getConfig())?.appName ?? 'AquíYa';
   return {
     title: { default: `${name} · Administración`, template: `%s · ${name} Admin` },
     applicationName: `${name} · Administración`,

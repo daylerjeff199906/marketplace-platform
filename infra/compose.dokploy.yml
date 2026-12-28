@@ -6,18 +6,18 @@
 #   - Variables: pega infra/.env.dokploy.example (completo) en "Environment".
 #   - migrate y bootstrap corren solos en cada despliegue (idempotentes); api/worker esperan a migrate.
 # PostgreSQL, Redis y MinIO quedan solo en la red interna (nunca en dokploy-network).
-# Los nombres internos llevan el prefijo «dondeki-»: dokploy-network es compartida y un nombre genérico
+# Los nombres internos llevan el prefijo «aquiya-»: dokploy-network es compartida y un nombre genérico
 # como «api» o «postgres» puede resolver al contenedor de otro proyecto.
 
 name: ${COMPOSE_PROJECT_NAME:-marketplace-dokploy}
 
-x-db-url: &db-url postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}@dondeki-postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
+x-db-url: &db-url postgresql://${POSTGRES_USER:-marketplace}:${POSTGRES_PASSWORD:?definir POSTGRES_PASSWORD}@aquiya-postgres:5432/${POSTGRES_DB:-marketplace}?schema=public
 
 x-app-env: &app-env
   NODE_ENV: production
-  APP_NAME: ${APP_NAME:-dondeki}
+  APP_NAME: ${APP_NAME:-AquíYa}
   DATABASE_URL: *db-url
-  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD}@dondeki-redis:6379
+  REDIS_URL: redis://:${REDIS_PASSWORD:?definir REDIS_PASSWORD}@aquiya-redis:6379
   TOKEN_ENCRYPTION_KEY: ${TOKEN_ENCRYPTION_KEY:?definir TOKEN_ENCRYPTION_KEY (32 bytes base64)}
   PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
   FISCAL_PROVIDER: ${FISCAL_PROVIDER:-none}
@@ -40,7 +40,7 @@ x-app-env: &app-env
 # Por defecto MinIO interno: la API sirve los archivos, MinIO no se publica.
 # Para S3 externo (AWS/R2/Wasabi) cambia S3_ENDPOINT, S3_BUCKET y credenciales.
 x-s3-env: &s3-env
-  S3_ENDPOINT: ${S3_ENDPOINT:-http://dondeki-minio:9000}
+  S3_ENDPOINT: ${S3_ENDPOINT:-http://aquiya-minio:9000}
   S3_BUCKET: ${S3_BUCKET:-marketplace}
   S3_REGION: ${S3_REGION:-us-east-1}
   S3_ACCESS_KEY: ${S3_ACCESS_KEY:?definir S3_ACCESS_KEY}
@@ -53,7 +53,7 @@ services:
   postgres:
     networks:
       default:
-        aliases: [dondeki-postgres]
+        aliases: [aquiya-postgres]
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -71,7 +71,7 @@ services:
   redis:
     networks:
       default:
-        aliases: [dondeki-redis]
+        aliases: [aquiya-redis]
     image: redis:7-alpine
     restart: unless-stopped
     command:
@@ -96,7 +96,7 @@ services:
   minio:
     networks:
       default:
-        aliases: [dondeki-minio]
+        aliases: [aquiya-minio]
     image: rustfs/rustfs:1.0.6
     restart: unless-stopped
     environment:
@@ -129,7 +129,7 @@ services:
     command: ['node_modules/.bin/tsx', 'src/bootstrap.ts']
     environment:
       NODE_ENV: production
-      APP_NAME: ${APP_NAME:-dondeki}
+      APP_NAME: ${APP_NAME:-AquíYa}
       DATABASE_URL: *db-url
       BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:?definir BOOTSTRAP_ADMIN_EMAIL}
       BOOTSTRAP_ADMIN_NAME: ${BOOTSTRAP_ADMIN_NAME:-Super administrador}
@@ -153,7 +153,7 @@ services:
       - '4410'
     networks:
       default:
-        aliases: [dondeki-api]
+        aliases: [aquiya-api]
       dokploy-network: {}
     # Los frontends consumen la API por red interna; desde Internet solo webhooks, OAuth y el estado (/health).
     labels:
@@ -192,7 +192,7 @@ services:
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_FROM: ${SMTP_FROM:-dondeki <no-reply@marketplace.test>}
+      SMTP_FROM: ${SMTP_FROM:-AquíYa <no-reply@marketplace.test>}
       OUTBOX_POLL_INTERVAL_MS: ${OUTBOX_POLL_INTERVAL_MS:-2000}
       OUTBOX_BATCH_SIZE: ${OUTBOX_BATCH_SIZE:-25}
       OUTBOX_MAX_ATTEMPTS: ${OUTBOX_MAX_ATTEMPTS:-8}
@@ -209,13 +209,13 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: storefront
-        API_INTERNAL_URL: http://dondeki-api:4410
+        API_INTERNAL_URL: http://aquiya-api:4410
         NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
         NEXT_PUBLIC_SELLER_URL: https://${SELLER_DOMAIN:?definir SELLER_DOMAIN}
     image: marketplace/storefront:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://dondeki-api:4410
+      API_INTERNAL_URL: http://aquiya-api:4410
     expose:
       - '3000'
     networks:
@@ -245,12 +245,12 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: seller
-        API_INTERNAL_URL: http://dondeki-api:4410
+        API_INTERNAL_URL: http://aquiya-api:4410
         NEXT_PUBLIC_STOREFRONT_URL: https://${STOREFRONT_DOMAIN:?definir STOREFRONT_DOMAIN}
     image: marketplace/seller:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://dondeki-api:4410
+      API_INTERNAL_URL: http://aquiya-api:4410
     expose:
       - '3000'
     networks:
@@ -280,11 +280,11 @@ services:
       dockerfile: infra/docker/frontend.Dockerfile
       args:
         APP: admin
-        API_INTERNAL_URL: http://dondeki-api:4410
+        API_INTERNAL_URL: http://aquiya-api:4410
     image: marketplace/admin:${IMAGE_TAG:-local}
     restart: unless-stopped
     environment:
-      API_INTERNAL_URL: http://dondeki-api:4410
+      API_INTERNAL_URL: http://aquiya-api:4410
     expose:
       - '3000'
     networks:

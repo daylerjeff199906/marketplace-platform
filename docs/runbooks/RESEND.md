@@ -34,7 +34,7 @@ EMAIL_PROVIDER=resend
 RESEND_API_KEY=re_xxxxxxxxxxxxxxxx
 # Remitente de tu dominio verificado en Resend (nombre visible opcional; por omisión APP_NAME):
 RESEND_FROM_EMAIL=no-reply@mail.tumarca.pe
-RESEND_FROM_NAME=dondeki
+RESEND_FROM_NAME=AquíYa
 ```
 
 > Sin `RESEND_FROM_EMAIL` se usa `SMTP_FROM` como remitente. Los enlaces de los correos salen de `STOREFRONT_URL`, `SELLER_URL` y `ADMIN_URL`: en producción deben ser las direcciones públicas con `https`.

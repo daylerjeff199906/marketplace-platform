@@ -150,4 +150,4 @@ Tienda http://127.0.0.1:3410 · Vendedor :3411 · Admin :3412 · API/Swagger :44
 
 Dockerfiles multi-stage sin root, CI en `.github/workflows/ci.yml`, runbooks en `docs/runbooks/`. **No hay producción lista:** faltan verificar el proveedor de pagos real en sandbox, un PSE autorizado, liquidaciones, MFA y revisión legal (ver el documento de estado).
 
-_Marca **dondeki.** (lima + bosque + amarillo suave sobre neutros zinc), ver `docs/brand/dondeki/` y `docs/04_DESIGN_SYSTEM.md`; la tipografía actual es DM Sans (OFL), la guía pide Poppins + Inter. No se incluye Cosmica._
+_Marca **AquíYa** (lima + bosque + amarillo suave sobre neutros zinc), ver `docs/brand/aquiya/` y `docs/04_DESIGN_SYSTEM.md`; la tipografía actual es DM Sans (OFL), la marca prevé Poppins + Inter. No se incluye Cosmica._
