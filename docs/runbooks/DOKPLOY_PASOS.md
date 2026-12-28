@@ -79,7 +79,7 @@ Déjala **vacía**. Las rutas ya están declaradas en el compose.
 
 ### 2.3 Environment
 
-> **Importante:** como ya desplegaste antes, **no cambies** `POSTGRES_PASSWORD`, `TOKEN_ENCRYPTION_KEY`, `S3_ACCESS_KEY` ni `S3_SECRET_KEY`. La base y los archivos ya creados dejarían de abrir. Cambia solo los dominios y los nombres.
+> **Importante:** como ya desplegaste antes, **no cambies** `POSTGRES_PASSWORD` ni `TOKEN_ENCRYPTION_KEY`: la base ya creada dejaría de abrir. `S3_ACCESS_KEY` y `S3_SECRET_KEY` ya no se usan.
 
 ```env
 STOREFRONT_DOMAIN=aquiya.wayri.site
@@ -92,9 +92,13 @@ APP_NAME=AquíYa
 # Secretos (conserva los que ya tienes)
 POSTGRES_PASSWORD=
 REDIS_PASSWORD=
-S3_ACCESS_KEY=
-S3_SECRET_KEY=
 TOKEN_ENCRYPTION_KEY=
+
+# Archivos en Cloudflare R2 (ver abajo)
+CLOUDFLARE_R2_ACCOUNT_ID=
+CLOUDFLARE_R2_ACCESS_KEY_ID=
+CLOUDFLARE_R2_SECRET_ACCESS_KEY=
+CLOUDFLARE_R2_BUCKET_NAME=
 
 # Super administrador (tu correo real; contraseña de 12 caracteres o más)
 BOOTSTRAP_ADMIN_EMAIL=
@@ -118,9 +122,19 @@ GOOGLE_CLIENT_SECRET=
 Para generar secretos **nuevos** (solo en una instalación desde cero):
 
 ```bash
-openssl rand -hex 24      # contraseñas y claves S3 (una vez por cada una)
+openssl rand -hex 24      # contraseñas (una vez por cada una)
 openssl rand -base64 32   # solo TOKEN_ENCRYPTION_KEY
 ```
+
+### Archivos en Cloudflare R2
+
+Las fotos y documentos se guardan en R2; la API los sirve. En Cloudflare → **R2**:
+
+1. Crea un bucket **solo para AquíYa**, con el **acceso público desactivado**: ahí van también documentos de identidad de los negocios.
+2. **Manage R2 API Tokens → Create**, permiso *Object Read & Write*, limitado a ese bucket.
+3. Copia el ID de cuenta, el *Access Key ID*, el *Secret Access Key* y el nombre del bucket a las cuatro variables.
+
+Los archivos que ya hubiera en el almacenamiento anterior (volumen `minio_data`) **no se copian solos**. No borres ese volumen hasta comprobar que las fotos se ven.
 
 Guarda con **Save**.
 
