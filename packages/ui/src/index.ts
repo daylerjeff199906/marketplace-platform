@@ -8,3 +8,4 @@ export * from './confirm-dialog';
 export * from './evidence';
 export * from './shell';
 export * from './brand';
+export * from './icons';

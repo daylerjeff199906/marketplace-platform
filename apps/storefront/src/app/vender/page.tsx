@@ -2,12 +2,21 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { whatsappLink } from '@marketplace/contracts';
 import { buttonClasses } from '@marketplace/ui';
+import { FoundersCampaign } from '../../components/founders-campaign';
 import { getConfig, SELLER_URL } from '../../lib/api';
 
-export const metadata: Metadata = {
-  title: 'Vender en el marketplace',
-  description: 'Abre tu tienda, muestra tu catálogo y cobra directo en tu cuenta.',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getConfig();
+  return config?.salesMode === 'catalog'
+    ? {
+        title: 'Vendedores fundadores',
+        description: `Sé de los primeros negocios en ${config.appName}: te acompañamos a abrir tu tienda digital.`,
+      }
+    : {
+        title: 'Vender en el marketplace',
+        description: 'Abre tu tienda, muestra tu catálogo y cobra directo en tu cuenta.',
+      };
+}
 
 const NEED: [string, string][] = [
   ['Una cuenta', 'Con tu correo o con Google. Toma un minuto.'],
@@ -163,60 +172,22 @@ export default async function SellPage() {
   if (config?.salesMode !== 'catalog') return <OnlineSellPage />;
   const app = config.appName;
   const open = config.sellerSignup === 'open';
+  const register = `${SELLER_URL}/registro`;
   const wa = config.platformWhatsapp
-    ? whatsappLink(config.platformWhatsapp, `Hola, quiero publicar mi negocio en ${app}.`)
+    ? whatsappLink(config.platformWhatsapp, `Hola, quiero ser vendedor fundador en ${app}.`)
     : null;
+  // Con registro abierto se entra directo; si es por invitación, se pide por WhatsApp.
+  const join =
+    !open && wa
+      ? { label: 'Pedir acceso por WhatsApp', href: wa, external: true }
+      : { label: 'Conviértete en vendedor fundador', href: register };
   return (
-    <div className="mx-auto max-w-[960px] px-4 py-14 sm:px-6">
-      <header className="max-w-2xl">
-        <h1 className="text-[40px] font-semibold leading-tight">Muestra tu negocio en {app}</h1>
-        <p className="mt-3 text-lg text-steel">
-          Publica tus productos con sus precios y deja que tus clientes te escriban por WhatsApp.
-          Sin comisiones por ahora y sin complicarte con pagos en línea.
-        </p>
-        <div className="mt-6 flex flex-wrap gap-3">
-          {open ? (
-            <a href={`${SELLER_URL}/registro`} className={buttonClasses('primary', 'md')}>
-              Crear mi cuenta
-            </a>
-          ) : wa ? (
-            <a
-              href={wa}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonClasses('primary', 'md')}
-            >
-              Pedir acceso por WhatsApp
-            </a>
-          ) : (
-            <a href={`${SELLER_URL}/registro`} className={buttonClasses('primary', 'md')}>
-              Cómo pedir acceso
-            </a>
-          )}
-          <a href={`${SELLER_URL}/ingresar`} className={buttonClasses('secondary', 'md')}>
-            Ya tengo cuenta
-          </a>
-        </div>
-      </header>
-      <section aria-labelledby="etapas" className="mt-12">
-        <h2 id="etapas" className="text-xl font-semibold">
-          Así empiezas
-        </h2>
-        <ol className="mt-4 grid gap-4 sm:grid-cols-2">
-          {(open ? OPEN_STEPS : CATALOG_STEPS).map(([t, d], i) => (
-            <li key={t} className="rounded-card border border-cloud bg-snow p-5">
-              <p className="text-[13px] text-fog">Paso {i + 1}</p>
-              <p className="font-semibold">{t}</p>
-              <p className="mt-1 text-[14px] text-steel">{d}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <p className="mt-10 text-[14px] text-steel">
-        <Link href="/" className="underline underline-offset-2">
-          Volver al inicio
-        </Link>
-      </p>
-    </div>
+    <FoundersCampaign
+      appName={app}
+      steps={open ? OPEN_STEPS : CATALOG_STEPS}
+      join={join}
+      signIn={`${SELLER_URL}/ingresar`}
+      contactHref={open ? wa : null}
+    />
   );
 }
