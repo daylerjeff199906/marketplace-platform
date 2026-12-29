@@ -24,7 +24,9 @@ import {
 } from '@marketplace/ui';
 import { buildHref, attrs, money, Thumb } from '../../../lib/catalog';
 import { ProductPreview } from '../../../components/product-preview';
-import { STOREFRONT_URL, requireMerchant, serverApi } from '../../../lib/api';
+import { PublishButton } from '../../../components/publish-button';
+import { STOREFRONT_URL, getConfig, requireMerchant, serverApi } from '../../../lib/api';
+import { publishTarget } from '../../../lib/publish';
 
 export const metadata: Metadata = { title: 'Productos' };
 
@@ -38,6 +40,8 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
   const canWrite = merchant.myPermissions.includes('catalog:write');
   const approved = merchant.status === 'APPROVED';
   const api = await serverApi();
+  const directPublish = (await getConfig())?.catalogModeration === 'off';
+  const canPublish = canWrite && approved;
   const filters = { view, status: sp.status, q: sp.q };
   const hasFilters = Boolean(sp.status || sp.q);
 
@@ -173,11 +177,22 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
               interactive: true,
               cell: (p) => {
                 const href = editHref(p);
-                const listing = ownListings.data.find((l) =>
+                const listings = ownListings.data.filter((l) =>
                   p.variants.some((v) => v.id === l.variantId),
                 );
+                const listing = listings[0];
+                const target = canPublish
+                  ? publishTarget({ id: p.id, status: p.status, editable: true }, listings)
+                  : null;
                 return (
                   <span className="flex items-center gap-2">
+                    {target ? (
+                      <PublishButton
+                        target={target}
+                        productName={p.name}
+                        directPublish={directPublish}
+                      />
+                    ) : null}
                     <ProductPreview
                       productId={p.id}
                       productName={p.name}
@@ -300,33 +315,43 @@ export default async function ProductsPage({ searchParams }: { searchParams: Sea
             key: 'actions',
             header: 'Acciones',
             interactive: true,
-            cell: (l) => (
-              <span className="flex items-center gap-2">
-                <ProductPreview
-                  productId={l.product.id}
-                  productName={l.product.name}
-                  slug={l.product.slug}
-                  editHref={`/products/${l.id}/edit`}
-                  storefrontUrl={STOREFRONT_URL}
-                  offer={{
-                    priceMinor: l.priceMinor,
-                    status: l.status,
-                    sellerSku: l.sellerSku,
-                    variantAttributes: l.variantAttributes,
-                    available: l.stock.available,
-                    visible: l.status === 'ACTIVE' && l.blockers.length === 0,
-                  }}
-                />
-                <Link
-                  href={`/products/${l.id}/edit`}
-                  aria-label={`Editar ${l.product.name}`}
-                  title="Editar"
-                  className={buttonClasses('secondary', 'sm')}
-                >
-                  <Pencil className="size-4" aria-hidden="true" />
-                </Link>
-              </span>
-            ),
+            cell: (l) => {
+              const target = canPublish ? publishTarget(l.product, [l]) : null;
+              return (
+                <span className="flex items-center gap-2">
+                  {target ? (
+                    <PublishButton
+                      target={target}
+                      productName={l.product.name}
+                      directPublish={directPublish}
+                    />
+                  ) : null}
+                  <ProductPreview
+                    productId={l.product.id}
+                    productName={l.product.name}
+                    slug={l.product.slug}
+                    editHref={`/products/${l.id}/edit`}
+                    storefrontUrl={STOREFRONT_URL}
+                    offer={{
+                      priceMinor: l.priceMinor,
+                      status: l.status,
+                      sellerSku: l.sellerSku,
+                      variantAttributes: l.variantAttributes,
+                      available: l.stock.available,
+                      visible: l.status === 'ACTIVE' && l.blockers.length === 0,
+                    }}
+                  />
+                  <Link
+                    href={`/products/${l.id}/edit`}
+                    aria-label={`Editar ${l.product.name}`}
+                    title="Editar"
+                    className={buttonClasses('secondary', 'sm')}
+                  >
+                    <Pencil className="size-4" aria-hidden="true" />
+                  </Link>
+                </span>
+              );
+            },
           },
         ]}
       />

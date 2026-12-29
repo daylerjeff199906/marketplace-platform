@@ -24,10 +24,15 @@ export function ProductContentEditor({
   initial,
   categories,
   brands,
+  directPublish = false,
+  publishedFromOffer = false,
 }: {
   initial: ProductDto;
   categories: { id: string; label: string }[];
   brands: { id: string; name: string }[];
+  directPublish?: boolean;
+  /** El botón «Publicar producto» de la oferta ya envía la ficha: no se repite aquí. */
+  publishedFromOffer?: boolean;
 }) {
   const api = createApiClient({ app: 'seller' });
   const router = useRouter();
@@ -71,7 +76,7 @@ export function ProductContentEditor({
     setError(null);
     try {
       setProduct(await api.seller.submitProduct(product.id));
-      setNotice('Ficha enviada a moderación.');
+      setNotice(directPublish ? 'Ficha publicada.' : 'Ficha enviada a moderación.');
     } catch (err) {
       setError(toApiError(err));
     } finally {
@@ -190,9 +195,9 @@ export function ProductContentEditor({
           <Button type="submit" loading={pending} disabled={archived}>
             Guardar ficha
           </Button>
-          {product.status === 'DRAFT' || product.status === 'REJECTED' ? (
+          {!publishedFromOffer && (product.status === 'DRAFT' || product.status === 'REJECTED') ? (
             <Button variant="secondary" onClick={() => void submit()} disabled={pending}>
-              Enviar ficha a moderación
+              {directPublish ? 'Publicar ficha' : 'Enviar ficha a moderación'}
             </Button>
           ) : null}
         </div>

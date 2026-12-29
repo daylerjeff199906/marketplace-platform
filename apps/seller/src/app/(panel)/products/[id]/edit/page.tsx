@@ -8,6 +8,7 @@ import { ListingEditor } from '../../../../../components/listing-editor';
 import { ProductContentEditor } from '../../../../../components/product-content-editor';
 import { getConfig, requireMerchant, serverApi } from '../../../../../lib/api';
 import { attrs, flattenCategories, Thumb } from '../../../../../lib/catalog';
+import { publishTarget } from '../../../../../lib/publish';
 
 export const metadata: Metadata = { title: 'Editar producto' };
 
@@ -84,7 +85,11 @@ export default async function EditListingPage({ params }: Props) {
             empty={
               <EmptyState
                 title="Sin stock registrado"
-                description="Carga existencias desde Inventario para que la oferta sea visible."
+                description={
+                  config?.salesMode === 'catalog'
+                    ? 'El stock es opcional: la oferta se muestra aunque no cargues existencias.'
+                    : 'Carga existencias desde Inventario para que la oferta sea visible.'
+                }
               />
             }
             columns={[
@@ -107,6 +112,10 @@ export default async function EditListingPage({ params }: Props) {
 
         {product.editable ? (
           <ProductContentEditor
+            // Se vuelve a montar al cambiar de estado para no quedarse con el anterior.
+            key={product.status}
+            directPublish={config?.catalogModeration === 'off'}
+            publishedFromOffer={canWrite && publishTarget(listing.product, [listing]) !== null}
             initial={product}
             categories={flattenCategories(tree)}
             brands={brands.map((b) => ({ id: b.id, name: b.name }))}

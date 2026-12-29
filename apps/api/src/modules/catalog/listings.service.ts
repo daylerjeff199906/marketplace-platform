@@ -48,7 +48,7 @@ export class ListingsService {
 
   private async toDto(row: ListingRow, ctx: MerchantContext): Promise<ListingDto> {
     const stock = (await stockByListing(this.prisma, [row.id])).get(row.id) ?? EMPTY_STOCK;
-    return toListingDto(row, stock, ctx.merchantId);
+    return toListingDto(row, stock, ctx.merchantId, this.config.SALES_MODE === 'online');
   }
 
   async get(ctx: MerchantContext, id: string): Promise<ListingDto> {
@@ -86,7 +86,14 @@ export class ListingsService {
       rows.map((r) => r.id),
     );
     return paginated(
-      rows.map((r) => toListingDto(r, stock.get(r.id) ?? EMPTY_STOCK, ctx.merchantId)),
+      rows.map((r) =>
+        toListingDto(
+          r,
+          stock.get(r.id) ?? EMPTY_STOCK,
+          ctx.merchantId,
+          this.config.SALES_MODE === 'online',
+        ),
+      ),
       query.page,
       query.pageSize,
       total,

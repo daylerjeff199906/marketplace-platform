@@ -66,7 +66,7 @@ export function DataTable<T>({
                         href={href}
                         tabIndex={i === 0 ? undefined : -1}
                         aria-hidden={i === 0 ? undefined : true}
-                        className="flex h-14 items-center px-4"
+                        className="flex min-h-14 items-center px-4 py-2"
                       >
                         {c.cell(row)}
                       </Link>

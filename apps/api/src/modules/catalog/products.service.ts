@@ -580,16 +580,17 @@ export class ProductsService {
         ErrorCode.INVALID_STATE,
       );
     }
+    // Moderación desactivada: la ficha de un comercio aprobado se publica al enviarla.
+    const auto = this.config.CATALOG_MODERATION === 'off';
     const missing: string[] = [];
     if (product.media.length === 0) missing.push('al menos una imagen');
     if (!product.variants.some((v) => v.isActive)) missing.push('al menos una variante');
     if (missing.length > 0) {
-      throw validationFailed(`Para enviar a moderación agrega ${missing.join(' y ')}.`, {
+      const goal = auto ? 'publicar' : 'enviar a moderación';
+      throw validationFailed(`Para ${goal} agrega ${missing.join(' y ')}.`, {
         fields: { _: missing },
       });
     }
-    // Moderación desactivada: la ficha de un comercio aprobado se publica al enviarla.
-    const auto = this.config.CATALOG_MODERATION === 'off';
     const res = await this.prisma.product.updateMany({
       where: { id, ownerMerchantId: ctx.merchantId, status: product.status },
       data: {

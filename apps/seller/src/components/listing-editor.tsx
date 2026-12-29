@@ -7,6 +7,7 @@ import { ApiError, createApiClient } from '@marketplace/api-client';
 import { formatMinor, parseSolesToMinor, type ListingDto } from '@marketplace/contracts';
 import { Alert, Button, ListingStatusBadge, TextField } from '@marketplace/ui';
 import { fieldError, toApiError } from '../lib/client';
+import { publish, publishTarget } from '../lib/publish';
 
 /** Datos comerciales de la oferta (precio, SKU) y sus transiciones. El producto global se edita aparte. */
 export function ListingEditor({
@@ -25,6 +26,7 @@ export function ListingEditor({
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const skuEditable = listing.status === 'DRAFT' || listing.status === 'REJECTED';
+  const target = publishTarget(listing.product, [listing]);
 
   async function run(action: () => Promise<unknown>, success: string) {
     setPending(true);
@@ -33,10 +35,11 @@ export function ListingEditor({
     try {
       await action();
       setNotice(success);
-      router.refresh();
     } catch (e) {
       setError(toApiError(e));
     } finally {
+      // También tras un error: la ficha pudo quedar publicada antes de fallar la oferta.
+      router.refresh();
       setPending(false);
     }
   }
@@ -144,19 +147,18 @@ export function ListingEditor({
       {canWrite ? (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border-t border-cloud pt-4">
           <div className="flex flex-wrap items-center gap-3">
-            {listing.status === 'DRAFT' || listing.status === 'REJECTED' ? (
+            {target ? (
               <Button
-                variant="secondary"
                 loading={pending}
                 onClick={() =>
                   void run(
-                    () => api.seller.listingAction(listing.id, 'submit'),
-                    directPublish ? 'Oferta publicada.' : 'Oferta enviada a moderación.',
+                    () => publish(api, target),
+                    directPublish ? 'Producto publicado.' : 'Enviado a moderación.',
                   )
                 }
               >
                 <Rocket className="size-4" aria-hidden="true" />
-                {directPublish ? 'Publicar oferta' : 'Enviar a moderación'}
+                {directPublish ? 'Publicar producto' : 'Enviar a moderación'}
               </Button>
             ) : null}
             {listing.status === 'ACTIVE' ? (

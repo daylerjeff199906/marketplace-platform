@@ -10,6 +10,7 @@ import {
   type Paginated,
   type ProductStatus,
 } from '@marketplace/contracts';
+import { APP_CONFIG, type AppConfig } from '../../config/app-config.js';
 import { PRISMA } from '../../shared/prisma/prisma.module.js';
 import { AuditService } from '../../shared/events/audit.service.js';
 import { OutboxService } from '../../shared/events/outbox.service.js';
@@ -44,7 +45,11 @@ function requireReason(action: string, reason: string | undefined): string | und
   return trimmed || undefined;
 }
 
-function toAdminListingRow(l: ListingRow, available: number): AdminListingRowDto {
+function toAdminListingRow(
+  l: ListingRow,
+  available: number,
+  requireStock: boolean,
+): AdminListingRowDto {
   const stock = { ...EMPTY_STOCK, available, onHand: available };
   return {
     id: l.id,
@@ -63,7 +68,7 @@ function toAdminListingRow(l: ListingRow, available: number): AdminListingRowDto
     available,
     imagesCount: l.variant.product.media.length,
     coverMediaId: l.variant.product.media[0]?.id ?? null,
-    blockers: listingBlockers(l, stock),
+    blockers: listingBlockers(l, stock, requireStock),
     submittedAt: l.submittedAt?.toISOString() ?? null,
     createdAt: l.createdAt.toISOString(),
   };
@@ -76,7 +81,12 @@ export class ModerationService {
     @Inject(PRISMA) private readonly prisma: PrismaClient,
     private readonly audit: AuditService,
     private readonly outbox: OutboxService,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
+
+  private get requireStock(): boolean {
+    return this.config.SALES_MODE === 'online';
+  }
 
   /* ---------------- Fichas de producto ---------------- */
 
@@ -180,7 +190,9 @@ export class ModerationService {
     );
     return {
       ...toProductDto(product, null),
-      listings: listings.map((l) => toAdminListingRow(l, stock.get(l.id)?.available ?? 0)),
+      listings: listings.map((l) =>
+        toAdminListingRow(l, stock.get(l.id)?.available ?? 0, this.requireStock),
+      ),
       availableActions: this.availableActions(product.status),
     };
   }
@@ -357,7 +369,7 @@ export class ModerationService {
       rows.map((r) => r.id),
     );
     return paginated(
-      rows.map((l) => toAdminListingRow(l, stock.get(l.id)?.available ?? 0)),
+      rows.map((l) => toAdminListingRow(l, stock.get(l.id)?.available ?? 0, this.requireStock)),
       query.page,
       query.pageSize,
       total,
@@ -468,6 +480,6 @@ export class ModerationService {
       include: listingInclude,
     });
     const stock = await stockByListing(this.prisma, [id]);
-    return toAdminListingRow(row, stock.get(id)?.available ?? 0);
+    return toAdminListingRow(row, stock.get(id)?.available ?? 0, this.requireStock);
   }
 }

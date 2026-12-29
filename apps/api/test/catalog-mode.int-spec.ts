@@ -352,6 +352,8 @@ describe('modo vitrina: publicar sin moderación, ver sin stock y pedir por What
     expect(p.submitted.status).toBe('APPROVED');
     expect(p.listed.status).toBe(200);
     expect(p.listed.body.status).toBe('ACTIVE');
+    // En modo vitrina no tener existencias no oculta la oferta ni se le avisa al vendedor.
+    expect(p.listed.body.blockers).toEqual([]);
     expect(
       await ctx.prisma.auditLog.count({
         where: {

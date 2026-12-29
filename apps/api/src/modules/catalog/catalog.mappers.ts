@@ -117,7 +117,12 @@ export const listingInclude = {
 export type ListingRow = Prisma.ListingGetPayload<{ include: typeof listingInclude }>;
 
 /** Por qué una oferta todavía no es visible/comprable (vacío = visible). Mensajes en español para el vendedor. */
-export function listingBlockers(l: ListingRow, stock: StockSummaryDto): string[] {
+export function listingBlockers(
+  l: ListingRow,
+  stock: StockSummaryDto,
+  /** En modo vitrina (`SALES_MODE=catalog`) se publica sin existencias. */
+  requireStock: boolean,
+): string[] {
   const blockers: string[] = [];
   if (l.status !== 'ACTIVE') blockers.push('La oferta no está activa');
   if (l.merchant.status !== 'APPROVED') blockers.push('El comercio no está aprobado');
@@ -125,7 +130,7 @@ export function listingBlockers(l: ListingRow, stock: StockSummaryDto): string[]
     blockers.push('La ficha del producto aún no está aprobada');
   if (!l.variant.isActive) blockers.push('La variante está desactivada');
   if (l.variant.product.media.length === 0) blockers.push('El producto no tiene imágenes');
-  if (stock.available <= 0) blockers.push('Sin existencias disponibles');
+  if (requireStock && stock.available <= 0) blockers.push('Sin existencias disponibles');
   return blockers;
 }
 
@@ -133,6 +138,7 @@ export function toListingDto(
   l: ListingRow,
   stock: StockSummaryDto,
   viewerMerchantId: string,
+  requireStock: boolean,
 ): ListingDto {
   return {
     id: l.id,
@@ -155,7 +161,7 @@ export function toListingDto(
     version: l.version,
     stock,
     coverMediaId: l.variant.product.media[0]?.id ?? null,
-    blockers: listingBlockers(l, stock),
+    blockers: listingBlockers(l, stock, requireStock),
     submittedAt: l.submittedAt?.toISOString() ?? null,
     createdAt: l.createdAt.toISOString(),
     updatedAt: l.updatedAt.toISOString(),
