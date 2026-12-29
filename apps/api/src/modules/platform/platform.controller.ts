@@ -16,6 +16,10 @@ const withTimeout = <T>(p: Promise<T>, ms: number): Promise<T> =>
     new Promise<T>((_, reject) => setTimeout(() => reject(new Error('timeout')), ms)),
   ]);
 
+const CHECK_TIMEOUT_MS = 2000;
+/** El almacenamiento es externo (Cloudflare R2): abrir la conexión a veces pasa de 2 s sin que esté caído. */
+const STORAGE_TIMEOUT_MS = 5000;
+
 /** GET /health/live y /health/ready (fuera de /api/v1). */
 @ApiExcludeController()
 @Public()
@@ -36,9 +40,9 @@ export class HealthController {
   /** Readiness: dependencias críticas (PostgreSQL, Redis y almacenamiento de objetos). 503 si alguna falla. */
   @Get('ready')
   async ready(@Res({ passthrough: true }) res: Response) {
-    const check = async (fn: () => Promise<unknown>) => {
+    const check = async (fn: () => Promise<unknown>, ms = CHECK_TIMEOUT_MS) => {
       try {
-        await withTimeout(fn(), 2000);
+        await withTimeout(fn(), ms);
         return 'up' as const;
       } catch {
         return 'down' as const;
@@ -47,7 +51,7 @@ export class HealthController {
     const [database, redis, storage] = await Promise.all([
       check(() => this.prisma.$queryRaw`SELECT 1`),
       check(() => this.redis.ping()),
-      check(() => this.storage.ping()),
+      check(() => this.storage.ping(), STORAGE_TIMEOUT_MS),
     ]);
     const ok = database === 'up' && redis === 'up' && storage === 'up';
     res.status(ok ? 200 : 503);
