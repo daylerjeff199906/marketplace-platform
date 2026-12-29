@@ -65,7 +65,10 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         ))}
       </dl>
       <FilterBar clearHref={hasFilters ? '/customers' : undefined}>
-        <FilterSearch placeholder="Buscar por nombre, teléfono o correo" defaultValue={sp.q} />
+        <FilterSearch
+          placeholder="Buscar por nombre, teléfono, correo o documento"
+          defaultValue={sp.q}
+        />
         <FilterSelect
           name="source"
           label="Origen"

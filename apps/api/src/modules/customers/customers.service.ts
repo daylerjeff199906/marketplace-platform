@@ -6,11 +6,12 @@ import {
   type CustomerDto,
   type CustomerListDto,
 } from '@marketplace/contracts';
-import type {
-  customersQuerySchema,
-  customerSchema,
-  updateCustomerSchema,
-  z,
+import {
+  customerDocumentIssue,
+  type customersQuerySchema,
+  type customerSchema,
+  type updateCustomerSchema,
+  type z,
 } from '@marketplace/validators';
 import { PRISMA } from '../../shared/prisma/prisma.module.js';
 import { AuditService } from '../../shared/events/audit.service.js';
@@ -43,6 +44,8 @@ export class CustomersService {
       name: c.name,
       phone: c.phone,
       email: c.email,
+      documentType: c.documentType,
+      documentNumber: c.documentNumber,
       notes: c.notes,
       source: c.source,
       archived: c.archivedAt !== null,
@@ -65,6 +68,7 @@ export class CustomersService {
       where.OR = [
         { name: { contains: q, mode: 'insensitive' } },
         { email: { contains: q, mode: 'insensitive' } },
+        { documentNumber: { contains: q, mode: 'insensitive' } },
         ...(digits.length >= 3 ? [{ phone: { contains: digits } }] : []),
       ];
     }
@@ -164,11 +168,25 @@ export class CustomersService {
     if (phone == null && email == null) {
       throw validationFailed('El cliente necesita un teléfono o un correo para identificarlo');
     }
+    const documentNumber =
+      fields.documentNumber === undefined ? current.documentNumber : fields.documentNumber;
+    const documentType =
+      documentNumber === null
+        ? null
+        : fields.documentType === undefined
+          ? current.documentType
+          : fields.documentType;
+    const issue = customerDocumentIssue(documentType, documentNumber);
+    if (issue) {
+      throw validationFailed(issue.message, { fields: { [issue.field]: [issue.message] } });
+    }
     try {
       const c = await this.prisma.customer.update({
         where: { id },
         data: {
           ...fields,
+          documentType,
+          documentNumber,
           ...(archived === undefined
             ? {}
             : { archivedAt: archived ? (current.archivedAt ?? new Date()) : null }),

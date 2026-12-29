@@ -7,6 +7,17 @@ export const CUSTOMER_SOURCE_LABELS: Record<CustomerSource, string> = {
   PUBLIC_INQUIRY: 'Desde tu tienda',
 };
 
+/** Documento del cliente (opcional). `OTHER` cubre pasaporte u otros. */
+export const CUSTOMER_DOCUMENT_TYPES = ['DNI', 'RUC', 'CE', 'OTHER'] as const;
+export type CustomerDocumentType = (typeof CUSTOMER_DOCUMENT_TYPES)[number];
+
+export const CUSTOMER_DOCUMENT_LABELS: Record<CustomerDocumentType, string> = {
+  DNI: 'DNI',
+  RUC: 'RUC',
+  CE: 'Carné de extranjería',
+  OTHER: 'Otro documento',
+};
+
 export interface CustomerInquiryDto {
   id: string;
   productName: string | null;
@@ -19,6 +30,8 @@ export interface CustomerDto {
   /** Solo dígitos con código de país. */
   phone: string | null;
   email: string | null;
+  documentType: CustomerDocumentType | null;
+  documentNumber: string | null;
   notes: string | null;
   source: CustomerSource;
   archived: boolean;

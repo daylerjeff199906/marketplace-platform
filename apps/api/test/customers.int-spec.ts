@@ -104,6 +104,42 @@ describe('clientes del negocio', () => {
     expect(strip.status).toBe(400);
   });
 
+  it('guarda un documento opcional, lo valida según el tipo y permite buscarlo y quitarlo', async () => {
+    const { client } = await business();
+    const base = { name: 'Carla Ruiz', phone: '987222333' };
+    const shortDni = await client.post('/seller/customers', {
+      ...base,
+      documentType: 'DNI',
+      documentNumber: '1234',
+    });
+    expect(shortDni.status).toBe(400);
+    const noType = await client.post('/seller/customers', {
+      ...base,
+      documentNumber: '12345678',
+    });
+    expect(noType.status).toBe(400);
+
+    // Elegir un tipo sin número equivale a no tener documento.
+    const created = await client.post('/seller/customers', {
+      ...base,
+      documentType: 'DNI',
+      documentNumber: '',
+    });
+    expect(created.status).toBe(201);
+    expect(created.body).toMatchObject({ documentType: null, documentNumber: null });
+
+    const url = `/seller/customers/${created.body.id}`;
+    const saved = await client.patch(url, { documentType: 'DNI', documentNumber: '45678912' });
+    expect(saved.body).toMatchObject({ documentType: 'DNI', documentNumber: '45678912' });
+    expect((await client.get('/seller/customers?q=45678912')).body.data).toHaveLength(1);
+    // Cambiar solo el tipo vuelve a validar el número guardado.
+    expect((await client.patch(url, { documentType: 'RUC' })).status).toBe(400);
+    // Editar otra cosa no toca el documento; vaciar el número lo quita.
+    expect((await client.patch(url, { notes: 'x' })).body.documentNumber).toBe('45678912');
+    const cleared = await client.patch(url, { documentType: '', documentNumber: '' });
+    expect(cleared.body).toMatchObject({ documentType: null, documentNumber: null });
+  });
+
   it('edita y archiva sin borrar; el archivado sale de la lista normal', async () => {
     const { client } = await business();
     const c = (await client.post('/seller/customers', { name: 'Pedro', phone: '988111222' })).body;

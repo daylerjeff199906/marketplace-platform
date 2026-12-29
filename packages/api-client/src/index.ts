@@ -1,4 +1,5 @@
 import type {
+  CustomerDocumentType,
   CustomerDetailDto,
   SaleDetailDto,
   SaleListDto,
@@ -168,6 +169,9 @@ export interface CustomerBody {
   name: string;
   phone?: string | null;
   email?: string | null;
+  /** Vacío = sin documento. */
+  documentType?: CustomerDocumentType | '' | null;
+  documentNumber?: string | null;
   notes?: string | null;
 }
 export interface SupplierBody {

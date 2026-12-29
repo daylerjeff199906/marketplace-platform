@@ -71,7 +71,7 @@ export function CustomerPicker({
           setOpen(true);
         }}
         onFocus={() => setOpen(true)}
-        placeholder="Nombre, teléfono o correo (opcional)"
+        placeholder="Nombre, teléfono o documento (opcional)"
         className="block w-full rounded-input border border-mist bg-snow px-3.5 py-2.5"
       />
       {open && term.length >= 2 ? (
@@ -93,6 +93,9 @@ export function CustomerPicker({
                 >
                   {c.name}
                   {c.phone ? <span className="text-fog"> · +{c.phone}</span> : null}
+                  {c.documentNumber ? (
+                    <span className="text-fog"> · {c.documentNumber}</span>
+                  ) : null}
                 </button>
               </li>
             ))

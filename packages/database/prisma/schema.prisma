@@ -1627,6 +1627,13 @@ model SellerDocument {
   @@index([merchantId, status, createdAt])
 }
 
+enum CustomerDocumentType {
+  DNI
+  RUC
+  CE
+  OTHER
+}
+
 enum CustomerSource {
   /// Lo registró el propio negocio.
   MANUAL
@@ -1642,6 +1649,9 @@ model Customer {
   /// Solo dígitos con código de país: identifica al cliente dentro del comercio.
   phone         String?
   email         String?
+  /// Documento opcional; tipo y número van juntos (CHECK en la migración).
+  documentType   CustomerDocumentType?
+  documentNumber String?
   notes         String?
   source        CustomerSource @default(MANUAL)
   archivedAt    DateTime?      @db.Timestamptz(3)

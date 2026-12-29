@@ -4,8 +4,11 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { createApiClient, type ApiError } from '@marketplace/api-client';
 import {
+  CUSTOMER_DOCUMENT_LABELS,
+  CUSTOMER_DOCUMENT_TYPES,
   CUSTOMER_SOURCE_LABELS,
   type CustomerDetailDto,
+  type CustomerDocumentType,
   type CustomerDto,
 } from '@marketplace/contracts';
 import {
@@ -15,6 +18,7 @@ import {
   DataTable,
   Dialog,
   EmptyState,
+  SelectField,
   StatusBadge,
   TextField,
   TextareaField,
@@ -66,6 +70,8 @@ export function CustomerManager({
       name: String(d.get('name') ?? '').trim(),
       phone: String(d.get('phone') ?? '').trim(),
       email: String(d.get('email') ?? '').trim(),
+      documentType: String(d.get('documentType') ?? '') as CustomerDocumentType | '',
+      documentNumber: String(d.get('documentNumber') ?? '').trim(),
       notes: String(d.get('notes') ?? '').trim(),
     };
     setPending(true);
@@ -149,6 +155,11 @@ export function CustomerManager({
               cell: (c) => (
                 <span>
                   <span className="block font-medium">{c.name}</span>
+                  {c.documentType && c.documentNumber ? (
+                    <span className="block text-[13px] text-fog tabular-nums">
+                      {CUSTOMER_DOCUMENT_LABELS[c.documentType]} {c.documentNumber}
+                    </span>
+                  ) : null}
                   {c.notes ? (
                     <span className="block max-w-[260px] truncate text-[13px] text-fog">
                       {c.notes}
@@ -269,6 +280,31 @@ export function CustomerManager({
             readOnly={!canWrite}
             error={fieldError(error, 'email')}
           />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              label="Tipo de documento"
+              name="documentType"
+              defaultValue={current?.documentType ?? ''}
+              disabled={!canWrite}
+              error={fieldError(error, 'documentType')}
+            >
+              <option value="">Sin documento</option>
+              {CUSTOMER_DOCUMENT_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {CUSTOMER_DOCUMENT_LABELS[t]}
+                </option>
+              ))}
+            </SelectField>
+            <TextField
+              label="Número de documento"
+              name="documentNumber"
+              maxLength={20}
+              defaultValue={current?.documentNumber ?? ''}
+              readOnly={!canWrite}
+              hint="Opcional."
+              error={fieldError(error, 'documentNumber')}
+            />
+          </div>
           <TextareaField
             label="Notas"
             name="notes"

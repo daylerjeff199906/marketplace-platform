@@ -1,5 +1,11 @@
 import { z } from 'zod';
-import { CATALOG_LIMITS, normalizeWhatsapp } from '@marketplace/contracts';
+import {
+  CATALOG_LIMITS,
+  CUSTOMER_DOCUMENT_TYPES,
+  normalizeWhatsapp,
+  type CustomerDocumentType,
+} from '@marketplace/contracts';
+import { isValidRucFormat } from './ruc.js';
 import { paginationSchema, slugField } from './schemas.js';
 
 /** Precio en céntimos como string de dígitos (BigInt en BD). > 0 y bajo el tope de seguridad. */
@@ -260,11 +266,43 @@ const optionalEmail = z
   .transform((v) => (v === '' ? null : v.toLowerCase()))
   .pipe(z.email({ error: 'Correo electrónico no válido' }).nullable());
 
+const documentTypeField = z
+  .union([z.enum(CUSTOMER_DOCUMENT_TYPES), z.literal('')])
+  .transform((v) => (v === '' ? null : v));
+const documentNumberField = z
+  .string()
+  .trim()
+  .max(20)
+  .transform((v) => (v === '' ? null : v.toUpperCase()));
+
+const DOCUMENT_RULES: Record<CustomerDocumentType, [(n: string) => boolean, string]> = {
+  DNI: [(n) => /^\d{8}$/.test(n), 'El DNI debe tener 8 dígitos'],
+  RUC: [isValidRucFormat, 'RUC no válido (11 dígitos con su dígito verificador)'],
+  CE: [(n) => /^[A-Z0-9]{9,12}$/.test(n), 'El carné debe tener de 9 a 12 letras o números'],
+  OTHER: [(n) => /^[A-Z0-9-]{4,20}$/.test(n), 'Usa de 4 a 20 letras, números o guiones'],
+};
+
+/**
+ * Qué está mal en el documento opcional de un cliente, o `null`. Sin número no hay documento; la API la usa también
+ * al editar, sobre el resultado de combinar lo guardado con lo que llega.
+ */
+export function customerDocumentIssue(
+  type: CustomerDocumentType | null,
+  number: string | null,
+): { field: 'documentType' | 'documentNumber'; message: string } | null {
+  if (number === null) return null;
+  if (type === null) return { field: 'documentType', message: 'Elige el tipo de documento' };
+  const [valid, message] = DOCUMENT_RULES[type];
+  return valid(number) ? null : { field: 'documentNumber', message };
+}
+
 export const customerSchema = z
   .object({
     name: z.string().trim().min(2, 'Ingresa el nombre').max(120),
     phone: phoneField.nullable().optional().default(null),
     email: optionalEmail.nullable().optional().default(null),
+    documentType: documentTypeField.nullable().optional().default(null),
+    documentNumber: documentNumberField.nullable().optional().default(null),
     notes: z
       .string()
       .trim()
@@ -277,7 +315,12 @@ export const customerSchema = z
   .refine((v) => v.phone !== null || v.email !== null, {
     message: 'Indica un teléfono o un correo para identificar al cliente',
     path: ['phone'],
-  });
+  })
+  .superRefine((v, ctx) => {
+    const issue = customerDocumentIssue(v.documentType, v.documentNumber);
+    if (issue) ctx.addIssue({ code: 'custom', path: [issue.field], message: issue.message });
+  })
+  .transform((v) => ({ ...v, documentType: v.documentNumber === null ? null : v.documentType }));
 
 /** El PATCH no se deriva del esquema de creación (Zod 4 aplica los `.default()` en `.partial()`). */
 export const updateCustomerSchema = z
@@ -285,6 +328,8 @@ export const updateCustomerSchema = z
     name: z.string().trim().min(2).max(120),
     phone: phoneField.nullable(),
     email: optionalEmail.nullable(),
+    documentType: documentTypeField.nullable(),
+    documentNumber: documentNumberField.nullable(),
     notes: z
       .string()
       .trim()
