@@ -10,7 +10,7 @@ import {
   type SellerDocumentKind,
   type SellerDocumentsDto,
 } from '@marketplace/contracts';
-import { Alert, Button, DataTable, EmptyState, StatusBadge } from '@marketplace/ui';
+import { Alert, Button, ConfirmDialog, DataTable, EmptyState, StatusBadge } from '@marketplace/ui';
 
 const STATUS = {
   PENDING: { tone: 'warn', label: 'En revisión' },
@@ -35,6 +35,7 @@ export function DocumentsManager({ data }: { data: SellerDocumentsDto }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<SellerDocumentDto | null>(null);
 
   async function call(path: string, init: RequestInit, done: string) {
     setPending(true);
@@ -195,13 +196,7 @@ export function DocumentsManager({ data }: { data: SellerDocumentsDto }) {
                       type="button"
                       className="text-err-fg underline underline-offset-2"
                       disabled={pending}
-                      onClick={() =>
-                        void call(
-                          `/seller/documents/${d.id}`,
-                          { method: 'DELETE' },
-                          'Documento retirado.',
-                        )
-                      }
+                      onClick={() => setRemoving(d)}
                     >
                       Retirar
                     </button>
@@ -212,6 +207,23 @@ export function DocumentsManager({ data }: { data: SellerDocumentsDto }) {
           ]}
         />
       </section>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing)
+            void call(
+              `/seller/documents/${removing.id}`,
+              { method: 'DELETE' },
+              'Documento retirado.',
+            ).then(() => setRemoving(null));
+        }}
+        title="¿Retirar este documento?"
+        description="Se quitará de tu expediente. Tendrás que subirlo de nuevo si lo necesitas."
+        confirmLabel="Sí, retirar"
+        pending={pending}
+      />
     </div>
   );
 }

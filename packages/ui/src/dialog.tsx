@@ -3,6 +3,12 @@
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
 
+const WIDTH = {
+  md: 'w-[min(32rem,calc(100vw-2rem))]',
+  lg: 'w-[min(40rem,calc(100vw-2rem))]',
+  xl: 'w-[min(56rem,calc(100vw-2rem))]',
+};
+
 /** Diálogo modal nativo (<dialog>): foco atrapado, Esc cierra, backdrop accesible. Radio 20px. */
 export function Dialog({
   open,
@@ -16,8 +22,8 @@ export function Dialog({
   onClose: () => void;
   title: string;
   description?: string;
-  /** `lg` (40 rem) para formularios con dos columnas. */
-  size?: 'md' | 'lg';
+  /** `lg` (40 rem) para formularios con dos columnas; `xl` (56 rem) para vistas de detalle. */
+  size?: 'md' | 'lg' | 'xl';
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -36,7 +42,7 @@ export function Dialog({
       onClose={onClose}
       onCancel={onClose}
       aria-labelledby={titleId}
-      className={`m-auto rounded-panel border border-cloud bg-snow p-0 text-obsidian ${size === 'lg' ? 'w-[min(40rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]'}`}
+      className={`m-auto rounded-panel border border-cloud bg-snow p-0 text-obsidian ${WIDTH[size]}`}
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">

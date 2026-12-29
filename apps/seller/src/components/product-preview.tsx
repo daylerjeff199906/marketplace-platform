@@ -41,6 +41,7 @@ export function ProductPreview({
   editHref,
   storefrontUrl,
   offer,
+  label,
 }: {
   productId: string;
   productName: string;
@@ -48,6 +49,8 @@ export function ProductPreview({
   editHref: string | null;
   storefrontUrl: string;
   offer: PreviewOffer | null;
+  /** Texto del botón; sin él solo se muestra el ícono de ojo. */
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [product, setProduct] = useState<ProductDto | null>(null);
@@ -81,22 +84,23 @@ export function ProductPreview({
           setError(null);
           setOpen(true);
         }}
-        aria-label={`Vista previa de ${productName}`}
-        title="Vista previa"
-        className={buttonClasses('secondary', 'sm')}
+        aria-label={label ? undefined : `Vista previa de ${productName}`}
+        title={label ? undefined : 'Vista previa'}
+        className={buttonClasses('secondary', label ? 'md' : 'sm')}
       >
         <Eye className="size-4" aria-hidden="true" />
+        {label}
       </button>
 
       <Dialog
         open={open}
         onClose={() => setOpen(false)}
-        size="lg"
-        title="Vista previa"
+        size="xl"
+        title="Detalle del producto"
         description="Así se ve este producto en la tienda."
       >
         {error ? (
-          <Alert tone="err" title="No se pudo cargar la vista previa">
+          <Alert tone="err" title="No se pudo cargar el detalle">
             {error.message}
           </Alert>
         ) : !product ? (
@@ -105,7 +109,7 @@ export function ProductPreview({
           </p>
         ) : (
           <div className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-6 md:grid-cols-2">
               <div className="space-y-2">
                 <div className="aspect-square overflow-hidden rounded-card border border-cloud bg-paper">
                   {cover ? (
@@ -113,7 +117,7 @@ export function ProductPreview({
                     <img
                       src={`/api/v1/seller/media/${cover.id}?size=medium`}
                       alt={cover.altText ?? product.name}
-                      className="size-full object-cover"
+                      className="size-full object-contain"
                     />
                   ) : (
                     <span className="flex size-full items-center justify-center text-[13px] text-fog">
@@ -168,14 +172,28 @@ export function ProductPreview({
                 ) : (
                   <p className="text-steel">Aún no tiene una oferta con precio.</p>
                 )}
+                {product.variants.length > 1 ? (
+                  <div>
+                    <h4 className="text-[13px] font-medium text-fog">Variantes</h4>
+                    <ul className="mt-1 flex flex-wrap gap-2">
+                      {product.variants.map((v) => (
+                        <li
+                          key={v.id}
+                          className={`rounded-badge border border-cloud px-2.5 py-1 text-[13px] ${v.isActive ? 'text-obsidian' : 'text-fog line-through'}`}
+                        >
+                          {describeAttributes(v.attributes)}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                <div>
+                  <h4 className="text-[13px] font-medium text-fog">Descripción</h4>
+                  <p className="mt-1 max-h-48 overflow-y-auto whitespace-pre-line text-steel">
+                    {product.description}
+                  </p>
+                </div>
               </div>
-            </div>
-
-            <div>
-              <h4 className="text-[13px] font-medium text-fog">Descripción</h4>
-              <p className="mt-1 max-h-40 overflow-y-auto whitespace-pre-line text-steel">
-                {product.description}
-              </p>
             </div>
 
             <div className="flex flex-wrap justify-end gap-3 border-t border-cloud pt-4">

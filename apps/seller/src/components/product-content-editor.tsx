@@ -1,8 +1,8 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { Archive, Trash2 } from 'lucide-react';
+import { Archive, Rocket, Save, Trash2 } from 'lucide-react';
 import { createApiClient, type ApiError } from '@marketplace/api-client';
 import type { ProductDto } from '@marketplace/contracts';
 import {
@@ -10,7 +10,6 @@ import {
   Button,
   ConfirmDialog,
   ProductStatusBadge,
-  SectionHeading,
   SelectField,
   TextField,
   TextareaField,
@@ -26,6 +25,7 @@ export function ProductContentEditor({
   brands,
   directPublish = false,
   publishedFromOffer = false,
+  offer,
 }: {
   initial: ProductDto;
   categories: { id: string; label: string }[];
@@ -33,10 +33,19 @@ export function ProductContentEditor({
   directPublish?: boolean;
   /** El botón «Publicar producto» de la oferta ya envía la ficha: no se repite aquí. */
   publishedFromOffer?: boolean;
+  /** Precio, oferta y stock: van en la columna principal, debajo de la información general. */
+  offer?: ReactNode;
 }) {
   const api = createApiClient({ app: 'seller' });
   const router = useRouter();
   const [product, setProduct] = useState(initial);
+  // Si la oferta cambia la ficha (p. ej. al publicar), se toma la versión del servidor sin
+  // volver a montar la pantalla: así no se pierden los avisos.
+  const [seen, setSeen] = useState(initial);
+  if (initial !== seen) {
+    setSeen(initial);
+    if (initial.status !== seen.status || initial.version !== seen.version) setProduct(initial);
+  }
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -111,116 +120,133 @@ export function ProductContentEditor({
     }
   }
 
+  const canSubmit =
+    !publishedFromOffer && (product.status === 'DRAFT' || product.status === 'REJECTED');
+
   return (
-    <section
-      aria-labelledby="ficha"
-      className="space-y-6 rounded-panel border border-cloud bg-snow p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="ficha" className="text-lg font-semibold">
-          Ficha del producto (global)
-        </h2>
-        <ProductStatusBadge status={product.status} />
-      </div>
-      <p className="text-steel">
-        Esta ficha la ven todos los comercios que ofrecen el mismo artículo. Solo tú puedes
-        editarla.
-        {product.status === 'APPROVED'
-          ? ' Cambiar nombre, descripción, categoría, marca o imágenes la devuelve a moderación.'
-          : ''}
-      </p>
-      {archived ? (
-        <Alert tone="warn" title="Este producto está archivado">
-          Ya no se muestra en la tienda y no admite cambios. Su historial de ventas se conserva.
-        </Alert>
-      ) : null}
-      {product.status === 'REJECTED' && product.statusReason ? (
-        <Alert tone="err" title="La plataforma rechazó esta ficha">
-          {product.statusReason}
-        </Alert>
-      ) : null}
-      <div aria-live="polite" className="space-y-3">
-        {error ? (
-          <Alert
-            tone="err"
-            title={error.code === 'VERSION_CONFLICT' ? 'Cambios simultáneos' : 'No se pudo guardar'}
-          >
-            {error.message}
+    <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="min-w-0 space-y-6">
+        {archived ? (
+          <Alert tone="warn" title="Este producto está archivado">
+            Ya no se muestra en la tienda y no admite cambios. Su historial de ventas se conserva.
           </Alert>
         ) : null}
-        {notice ? <Alert tone="ok">{notice}</Alert> : null}
+        {product.status === 'REJECTED' && product.statusReason ? (
+          <Alert tone="err" title="La plataforma rechazó esta ficha">
+            {product.statusReason}
+          </Alert>
+        ) : null}
+
+        <section
+          aria-labelledby="ficha"
+          className="space-y-4 rounded-panel border border-cloud bg-snow p-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="ficha" className="text-lg font-semibold">
+              Información general
+            </h2>
+            <ProductStatusBadge status={product.status} />
+          </div>
+          {product.status === 'APPROVED' && !directPublish ? (
+            <p className="text-[13px] text-steel">
+              Cambiar nombre, descripción, categoría, marca o imágenes devuelve la ficha a
+              moderación.
+            </p>
+          ) : null}
+          <div aria-live="polite" className="space-y-3">
+            {error ? (
+              <Alert
+                tone="err"
+                title={
+                  error.code === 'VERSION_CONFLICT' ? 'Cambios simultáneos' : 'No se pudo guardar'
+                }
+              >
+                {error.message}
+              </Alert>
+            ) : null}
+            {notice ? <Alert tone="ok">{notice}</Alert> : null}
+          </div>
+
+          <form noValidate onSubmit={save} className="space-y-4" key={product.version}>
+            <TextField
+              label="Nombre"
+              name="name"
+              required
+              defaultValue={product.name}
+              maxLength={160}
+              error={fieldError(error, 'name')}
+            />
+            <TextareaField
+              label="Descripción"
+              name="description"
+              required
+              rows={6}
+              defaultValue={product.description}
+              maxLength={5000}
+              error={fieldError(error, 'description')}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SelectField
+                label="Categoría"
+                name="categoryId"
+                required
+                defaultValue={product.category.id}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </SelectField>
+              <SelectField label="Marca" name="brandId" defaultValue={product.brand?.id ?? ''}>
+                <option value="">Sin marca</option>
+                {brands.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <div className="flex flex-wrap justify-end gap-2 border-t border-cloud pt-4">
+              {canSubmit ? (
+                <Button variant="secondary" onClick={() => void submit()} disabled={pending}>
+                  <Rocket className="size-4" aria-hidden="true" />
+                  {directPublish ? 'Publicar ficha' : 'Enviar ficha a moderación'}
+                </Button>
+              ) : null}
+              <Button type="submit" loading={pending} disabled={archived}>
+                <Save className="size-4" aria-hidden="true" />
+                Guardar ficha
+              </Button>
+            </div>
+          </form>
+        </section>
+
+        {offer}
+
+        <div className="rounded-panel border border-cloud bg-snow p-5">
+          <VariantEditor product={product} onChange={setProduct} />
+        </div>
       </div>
 
-      <form noValidate onSubmit={save} className="space-y-4" key={product.version}>
-        <TextField
-          label="Nombre"
-          name="name"
-          required
-          defaultValue={product.name}
-          maxLength={160}
-          error={fieldError(error, 'name')}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <SelectField
-            label="Categoría"
-            name="categoryId"
-            required
-            defaultValue={product.category.id}
-          >
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.label}
-              </option>
-            ))}
-          </SelectField>
-          <SelectField label="Marca" name="brandId" defaultValue={product.brand?.id ?? ''}>
-            <option value="">Sin marca</option>
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </SelectField>
+      <div className="min-w-0 space-y-6">
+        <div className="rounded-panel border border-cloud bg-snow p-5">
+          <MediaManager product={product} onChange={setProduct} layout="panel" />
         </div>
-        <TextareaField
-          label="Descripción"
-          name="description"
-          required
-          rows={6}
-          defaultValue={product.description}
-          maxLength={5000}
-          error={fieldError(error, 'description')}
-        />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" loading={pending} disabled={archived}>
-            Guardar ficha
-          </Button>
-          {!publishedFromOffer && (product.status === 'DRAFT' || product.status === 'REJECTED') ? (
-            <Button variant="secondary" onClick={() => void submit()} disabled={pending}>
-              {directPublish ? 'Publicar ficha' : 'Enviar ficha a moderación'}
-            </Button>
-          ) : null}
-        </div>
-      </form>
 
-      <VariantEditor product={product} onChange={setProduct} />
-      <MediaManager product={product} onChange={setProduct} />
-
-      <section aria-labelledby="peligro" className="space-y-4 border-t border-cloud pt-6">
-        <SectionHeading
-          as="h3"
-          id="peligro"
-          icon={<Archive />}
-          title="Retirar o eliminar"
-          description="Archiva el producto para sacarlo de la tienda conservando su historial, o elimínalo por completo si nunca se vendió."
-        />
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-2 rounded-panel border border-cloud p-4">
-            <p className="font-medium">Archivar</p>
-            <p className="text-[13px] text-steel">
-              Deja de mostrarse en la tienda. Los pedidos, el stock y los reportes siguen intactos.
-              No se puede volver a publicar.
-            </p>
+        <section
+          aria-labelledby="peligro"
+          className="space-y-3 rounded-panel border border-cloud bg-snow p-5"
+        >
+          <h2 id="peligro" className="text-lg font-semibold">
+            Retirar o eliminar
+          </h2>
+          <p className="text-[13px] text-steel">
+            <strong>Archivar</strong> lo saca de la tienda y conserva su historial.{' '}
+            <strong>Eliminar</strong> borra ficha, variantes e imágenes, y solo es posible si nunca
+            tuvo ofertas, stock ni ventas.
+          </p>
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="secondary"
               size="sm"
@@ -230,13 +256,6 @@ export function ProductContentEditor({
               <Archive className="size-4" aria-hidden="true" />
               {archived ? 'Ya está archivado' : 'Archivar producto'}
             </Button>
-          </div>
-          <div className="space-y-2 rounded-panel border border-err-fg/30 p-4">
-            <p className="font-medium text-err-fg">Eliminar definitivamente</p>
-            <p className="text-[13px] text-steel">
-              Borra la ficha, sus variantes e imágenes. Solo es posible si nunca tuvo ofertas, stock
-              ni ventas; si no, archívalo.
-            </p>
             <Button
               variant="danger"
               size="sm"
@@ -247,8 +266,8 @@ export function ProductContentEditor({
               Eliminar producto
             </Button>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
 
       <ConfirmDialog
         open={confirming === 'archive'}
@@ -277,6 +296,6 @@ export function ProductContentEditor({
         <p>Esta acción no se puede deshacer.</p>
         <p>Si el producto ya tuvo ofertas, stock o ventas no se podrá eliminar: archívalo.</p>
       </ConfirmDialog>
-    </section>
+    </div>
   );
 }

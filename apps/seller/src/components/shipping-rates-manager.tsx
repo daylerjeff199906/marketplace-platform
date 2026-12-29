@@ -13,6 +13,7 @@ import {
 import {
   Alert,
   Button,
+  ConfirmDialog,
   DataTable,
   Dialog,
   EmptyState,
@@ -47,6 +48,7 @@ export function ShippingRatesManager({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ShippingRateDto | null>(null);
   const current = editing && editing !== 'new' ? editing : null;
   const used = new Set(rates.map((r) => r.department));
 
@@ -220,7 +222,7 @@ export function ShippingRatesManager({
                     variant="danger"
                     disabled={pending}
                     aria-label={`Eliminar tarifa ${r.departmentName}`}
-                    onClick={() => void remove(r)}
+                    onClick={() => setRemoving(r)}
                   >
                     Eliminar
                   </Button>
@@ -230,6 +232,18 @@ export function ShippingRatesManager({
               ),
           },
         ]}
+      />
+
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (removing) void remove(removing).then(() => setRemoving(null));
+        }}
+        title="¿Eliminar esta tarifa?"
+        description={removing ? `Dejarás de despachar a ${removing.departmentName}.` : undefined}
+        confirmLabel="Sí, eliminar"
+        pending={pending}
       />
 
       <Dialog

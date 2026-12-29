@@ -21,6 +21,9 @@
   --color-forest: #14532d;
   --color-sun: #fde68a;
   --color-subtle: #fafafa;
+  /* Filas de tabla: cebra (zinc) y resaltado bajo el cursor (lima suave). */
+  --color-stripe: #f4f4f5;
+  --color-row-hover: #ecfccb;
 
   /* Colores semánticos de estado: solo para comunicar estado, siempre con texto + ícono. */
   --color-ok-bg: #ecfdf3;

@@ -4,7 +4,14 @@ import { useRouter } from 'next/navigation';
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
 import type { StoreSettingsDto } from '@marketplace/contracts';
-import { Alert, Button, CheckboxField, TextareaField, TextField } from '@marketplace/ui';
+import {
+  Alert,
+  Button,
+  CheckboxField,
+  ConfirmDialog,
+  TextareaField,
+  TextField,
+} from '@marketplace/ui';
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Ocurrió un error inesperado.');
 
@@ -27,6 +34,7 @@ export function StoreSettings({
   const [pending, setPending] = useState<'logo' | 'save' | 'visibility' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmLogo, setConfirmLogo] = useState(false);
 
   async function uploadLogo(file: File | undefined) {
     if (!file) return;
@@ -188,7 +196,7 @@ export function StoreSettings({
                 {logoUrl ? (
                   <Button
                     variant="ghost"
-                    onClick={() => void removeLogo()}
+                    onClick={() => setConfirmLogo(true)}
                     disabled={pending !== null}
                   >
                     Quitar
@@ -202,6 +210,16 @@ export function StoreSettings({
           </div>
         </div>
       </section>
+
+      <ConfirmDialog
+        open={confirmLogo}
+        onClose={() => setConfirmLogo(false)}
+        onConfirm={() => void removeLogo().then(() => setConfirmLogo(false))}
+        title="¿Quitar el logo?"
+        description="Tu tienda se mostrará sin logo hasta que subas otro."
+        confirmLabel="Sí, quitar"
+        pending={pending === 'logo'}
+      />
 
       <form
         noValidate

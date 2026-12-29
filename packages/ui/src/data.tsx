@@ -12,7 +12,7 @@ export interface Column<T> {
   interactive?: boolean;
 }
 
-/** Tabla accesible: caption, encabezados con scope, scroll horizontal con foco para móvil. */
+/** Tabla accesible: filas en cebra con resaltado al pasar el cursor, caption, encabezados con scope, scroll horizontal con foco para móvil. */
 export function DataTable<T>({
   caption,
   columns,
@@ -57,7 +57,10 @@ export function DataTable<T>({
           {rows.map((row) => {
             const href = rowHref?.(row) ?? null;
             return (
-              <tr key={rowKey(row)} className="border-b border-cloud last:border-0 hover:bg-subtle">
+              <tr
+                key={rowKey(row)}
+                className="border-b border-cloud transition-colors last:border-0 even:bg-stripe hover:bg-row-hover"
+              >
                 {columns.map((c, i) =>
                   href && !c.interactive ? (
                     <td key={c.key} className={clsx('h-14 p-0 align-middle', c.className)}>

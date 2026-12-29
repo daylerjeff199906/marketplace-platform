@@ -9,7 +9,14 @@ import {
   type SupplierDto,
   type WarehouseDto,
 } from '@marketplace/contracts';
-import { Alert, Button, SelectField, TextField, TextareaField } from '@marketplace/ui';
+import {
+  Alert,
+  Button,
+  ConfirmDialog,
+  SelectField,
+  TextField,
+  TextareaField,
+} from '@marketplace/ui';
 import { fieldError, toApiError } from '../lib/client';
 import { ListingPicker, listingLabel } from './listing-picker';
 
@@ -39,6 +46,7 @@ export function PurchaseForm({
   const [lines, setLines] = useState<Line[]>([
     { key: 1, listing: null, warehouseId: defaultWarehouse, quantity: '1', cost: '' },
   ]);
+  const [removing, setRemoving] = useState<number | null>(null);
   const [nextKey, setNextKey] = useState(2);
   // Una clave por formulario: si se reenvía (doble clic, red lenta) el servidor no duplica el stock.
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -210,7 +218,7 @@ export function PurchaseForm({
               variant="ghost"
               size="sm"
               disabled={lines.length === 1}
-              onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
+              onClick={() => setRemoving(l.key)}
               aria-label={`Quitar la línea ${i + 1}`}
             >
               Quitar
@@ -246,6 +254,17 @@ export function PurchaseForm({
           Registrar compra y recibir stock
         </Button>
       </div>
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          setLines((ls) => ls.filter((x) => x.key !== removing));
+          setRemoving(null);
+        }}
+        title="¿Quitar esta línea?"
+        description="Se quitará de la compra junto con su cantidad y costo."
+        confirmLabel="Sí, quitar"
+      />
     </form>
   );
 }

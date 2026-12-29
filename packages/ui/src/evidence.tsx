@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { RETURN_EVIDENCE_LIMITS, type ReturnEvidenceDto } from '@marketplace/contracts';
+import { ConfirmDialog } from './confirm-dialog';
 import { Alert } from './feedback';
 import { Button } from './primitives';
 
@@ -165,6 +166,8 @@ export function RemovableEvidence({
 }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
   async function remove(id: string) {
     setError(null);
     const res = await fetch(`/api/v1${base}/${id}`, {
@@ -181,7 +184,23 @@ export function RemovableEvidence({
   return (
     <div className="space-y-2">
       {error ? <Alert tone="err">{error}</Alert> : null}
-      <EvidenceGallery evidence={evidence} base={base} onRemove={remove} />
+      <EvidenceGallery evidence={evidence} base={base} onRemove={setRemoving} />
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => {
+          if (!removing) return;
+          setPending(true);
+          void remove(removing).finally(() => {
+            setPending(false);
+            setRemoving(null);
+          });
+        }}
+        title="¿Retirar este archivo?"
+        description="Dejará de formar parte de la solicitud."
+        confirmLabel="Sí, retirar"
+        pending={pending}
+      />
     </div>
   );
 }

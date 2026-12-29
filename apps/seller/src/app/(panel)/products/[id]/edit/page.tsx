@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ApiError } from '@marketplace/api-client';
 import { Alert, DataTable, EmptyState, PageHeader, StockBadge } from '@marketplace/ui';
+import { ProductPreview } from '../../../../../components/product-preview';
 import { DuplicateProduct } from '../../../../../components/duplicate-product';
 import { ListingEditor } from '../../../../../components/listing-editor';
 import { ProductContentEditor } from '../../../../../components/product-content-editor';
-import { getConfig, requireMerchant, serverApi } from '../../../../../lib/api';
-import { attrs, flattenCategories, Thumb } from '../../../../../lib/catalog';
+import { getConfig, requireMerchant, serverApi, STOREFRONT_URL } from '../../../../../lib/api';
+import { attrs, flattenCategories } from '../../../../../lib/catalog';
 import { publishTarget } from '../../../../../lib/publish';
 
 export const metadata: Metadata = { title: 'Editar producto' };
@@ -39,6 +40,63 @@ export default async function EditListingPage({ params }: Props) {
   const pauseOnly =
     merchant.myPermissions.includes('catalog:write') && merchant.status === 'SUSPENDED';
 
+  const offer = (
+    <>
+      <ListingEditor
+        listing={listing}
+        canWrite={canWrite || pauseOnly}
+        directPublish={config?.catalogModeration === 'off'}
+      />
+
+      <section
+        aria-labelledby="stock"
+        className="space-y-3 rounded-panel border border-cloud bg-snow p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="stock" className="text-lg font-semibold">
+            Inventario de esta oferta
+          </h2>
+          <Link
+            href={`/inventory?q=${encodeURIComponent(listing.sellerSku)}`}
+            className="text-sm underline underline-offset-2"
+          >
+            Ir a inventario
+          </Link>
+        </div>
+        <DataTable
+          caption="Existencias por almacén"
+          rows={rows}
+          rowKey={(r) => r.warehouseId}
+          empty={
+            <EmptyState
+              title="Sin stock registrado"
+              description={
+                config?.salesMode === 'catalog'
+                  ? 'El stock es opcional: la oferta se muestra aunque no cargues existencias.'
+                  : 'Carga existencias desde Inventario para que la oferta sea visible.'
+              }
+            />
+          }
+          columns={[
+            { key: 'wh', header: 'Almacén', cell: (r) => r.warehouseName },
+            { key: 'oh', header: 'Físico', className: 'tabular-nums', cell: (r) => r.onHand },
+            {
+              key: 're',
+              header: 'Reservado',
+              className: 'tabular-nums',
+              cell: (r) => r.reserved,
+            },
+            {
+              key: 'av',
+              header: 'Disponible',
+              cell: (r) => <StockBadge available={r.available} />,
+            },
+          ]}
+        />
+      </section>
+    </>
+  );
+
   return (
     <>
       <PageHeader
@@ -46,9 +104,24 @@ export default async function EditListingPage({ params }: Props) {
         description={`${attrs(listing.variantAttributes)} · SKU ${listing.sellerSku}`}
         breadcrumb={[{ label: 'Productos', href: '/products' }, { label: 'Editar' }]}
         actions={
-          <span className="flex items-center gap-3">
+          <span className="flex items-start gap-2">
+            <ProductPreview
+              productId={listing.product.id}
+              productName={listing.product.name}
+              slug={listing.product.slug}
+              editHref={null}
+              storefrontUrl={STOREFRONT_URL}
+              label="Ver detalle"
+              offer={{
+                priceMinor: listing.priceMinor,
+                status: listing.status,
+                sellerSku: listing.sellerSku,
+                variantAttributes: listing.variantAttributes,
+                available: listing.stock.available,
+                visible: listing.status === 'ACTIVE' && listing.blockers.length === 0,
+              }}
+            />
             <DuplicateProduct productId={listing.product.id} />
-            <Thumb mediaId={listing.coverMediaId} alt={listing.product.name} size={56} />
           </span>
         }
       />
@@ -59,82 +132,40 @@ export default async function EditListingPage({ params }: Props) {
         </Alert>
       ) : null}
 
-      <div className="space-y-6">
-        <ListingEditor
-          listing={listing}
-          canWrite={canWrite || pauseOnly}
+      {product.editable ? (
+        <ProductContentEditor
+          offer={offer}
           directPublish={config?.catalogModeration === 'off'}
+          publishedFromOffer={canWrite && publishTarget(listing.product, [listing]) !== null}
+          initial={product}
+          categories={flattenCategories(tree)}
+          brands={brands.map((b) => ({ id: b.id, name: b.name }))}
         />
-
-        <section aria-labelledby="stock" className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 id="stock" className="text-lg font-semibold">
-              Inventario de esta oferta
-            </h2>
-            <Link
-              href={`/inventory?q=${encodeURIComponent(listing.sellerSku)}`}
-              className="text-sm underline underline-offset-2"
-            >
-              Ir a inventario
-            </Link>
-          </div>
-          <DataTable
-            caption="Existencias por almacén"
-            rows={rows}
-            rowKey={(r) => r.warehouseId}
-            empty={
-              <EmptyState
-                title="Sin stock registrado"
-                description={
-                  config?.salesMode === 'catalog'
-                    ? 'El stock es opcional: la oferta se muestra aunque no cargues existencias.'
-                    : 'Carga existencias desde Inventario para que la oferta sea visible.'
-                }
-              />
-            }
-            columns={[
-              { key: 'wh', header: 'Almacén', cell: (r) => r.warehouseName },
-              { key: 'oh', header: 'Físico', className: 'tabular-nums', cell: (r) => r.onHand },
-              {
-                key: 're',
-                header: 'Reservado',
-                className: 'tabular-nums',
-                cell: (r) => r.reserved,
-              },
-              {
-                key: 'av',
-                header: 'Disponible',
-                cell: (r) => <StockBadge available={r.available} />,
-              },
-            ]}
-          />
-        </section>
-
-        {product.editable ? (
-          <ProductContentEditor
-            // Se vuelve a montar al cambiar de estado para no quedarse con el anterior.
-            key={product.status}
-            directPublish={config?.catalogModeration === 'off'}
-            publishedFromOffer={canWrite && publishTarget(listing.product, [listing]) !== null}
-            initial={product}
-            categories={flattenCategories(tree)}
-            brands={brands.map((b) => ({ id: b.id, name: b.name }))}
-          />
-        ) : (
-          <section className="rounded-panel border border-cloud bg-snow p-5">
+      ) : (
+        <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
+          <div className="min-w-0 space-y-6">{offer}</div>
+          <section className="space-y-3 rounded-panel border border-cloud bg-snow p-5">
             <h2 className="text-lg font-semibold">Ficha del producto (global)</h2>
-            <p className="mt-1 text-steel">
+            {listing.coverMediaId ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={`/api/v1/seller/media/${listing.coverMediaId}?size=medium`}
+                alt={product.name}
+                className="aspect-square w-full rounded-card border border-cloud bg-paper object-contain"
+              />
+            ) : null}
+            <p className="text-steel">
               Esta ficha la administra <strong>{product.ownerMerchantName}</strong>. Como otro
               comercio ofrece el mismo artículo, solo puedes editar tu oferta (precio, SKU y stock).
               Si detectas un error en la ficha, repórtalo a soporte.
             </p>
-            <p className="mt-3 text-[13px] text-fog">
+            <p className="text-[13px] text-fog">
               {product.name} · {product.category.name}
               {product.brand ? ` · ${product.brand.name}` : ''}
             </p>
           </section>
-        )}
-      </div>
+        </div>
+      )}
     </>
   );
 }

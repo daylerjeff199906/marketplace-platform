@@ -12,6 +12,7 @@ import {
   Alert,
   Badge,
   Button,
+  ConfirmDialog,
   DataTable,
   Dialog,
   EmptyState,
@@ -36,6 +37,7 @@ export function TeamManager({
   const api = createApiClient({ app: 'seller' }).seller;
   const [inviting, setInviting] = useState(false);
   const [removing, setRemoving] = useState<TeamMemberDto | null>(null);
+  const [revoking, setRevoking] = useState<TeamInvitationDto | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -168,12 +170,7 @@ export function TeamManager({
                 header: '',
                 cell: (i) =>
                   canManage ? (
-                    <Button
-                      variant="ghost"
-                      onClick={() =>
-                        void run(() => api.revokeInvitation(i.id), 'Invitación revocada.')
-                      }
-                    >
+                    <Button variant="ghost" onClick={() => setRevoking(i)}>
                       Revocar
                     </Button>
                   ) : null,
@@ -182,6 +179,23 @@ export function TeamManager({
           />
         </section>
       ) : null}
+
+      <ConfirmDialog
+        open={revoking !== null}
+        onClose={() => setRevoking(null)}
+        onConfirm={() => {
+          if (revoking)
+            void run(() => api.revokeInvitation(revoking.id), 'Invitación revocada.').then(() =>
+              setRevoking(null),
+            );
+        }}
+        title="¿Revocar la invitación?"
+        description={
+          revoking ? `El enlace enviado a ${revoking.email} dejará de funcionar.` : undefined
+        }
+        confirmLabel="Sí, revocar"
+        pending={pending}
+      />
 
       <Dialog
         open={inviting}

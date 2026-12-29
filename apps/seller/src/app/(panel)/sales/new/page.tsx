@@ -2,12 +2,9 @@ import type { Metadata } from 'next';
 import { Alert, PageHeader } from '@marketplace/ui';
 import { SaleForm } from '../../../../components/sale-form';
 import { requireMerchant, serverApi } from '../../../../lib/api';
+import { todayInLima } from '../../../../lib/dates';
 
 export const metadata: Metadata = { title: 'Nueva venta' };
-
-/** Fecha de hoy en Lima (AAAA-MM-DD): la venta se anota con la fecha local del negocio. */
-const todayInLima = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
 
 export default async function NewSalePage() {
   const { merchant } = await requireMerchant();

@@ -14,6 +14,7 @@ import {
 import {
   Alert,
   Button,
+  ConfirmDialog,
   IdentityStatusBadge,
   SelectField,
   TextField,
@@ -57,6 +58,7 @@ export function VerificationPanel({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<ApiError | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const doc = merchant.identityDoc;
   const locked = doc?.status === 'VERIFIED';
 
@@ -221,11 +223,7 @@ export function VerificationPanel({
                 <Button
                   variant="secondary"
                   disabled={pending}
-                  onClick={() =>
-                    void run(async () => {
-                      await api.seller.removeIdentity();
-                    }, 'Documento retirado.')
-                  }
+                  onClick={() => setConfirmRemove(true)}
                 >
                   Retirar documento
                 </Button>
@@ -238,6 +236,19 @@ export function VerificationPanel({
             </p>
           ) : null}
         </form>
+        <ConfirmDialog
+          open={confirmRemove}
+          onClose={() => setConfirmRemove(false)}
+          onConfirm={() =>
+            void run(async () => {
+              await api.seller.removeIdentity();
+            }, 'Documento retirado.').then(() => setConfirmRemove(false))
+          }
+          title="¿Retirar tu documento?"
+          description="Tu identidad dejará de estar en verificación hasta que informes uno nuevo."
+          confirmLabel="Sí, retirar"
+          pending={pending}
+        />
         <p className="mt-4 text-[14px]">
           {merchant.status === 'APPROVED' || merchant.status === 'SUSPENDED' ? (
             <Link href="/settings/documents" className="underline underline-offset-2">
