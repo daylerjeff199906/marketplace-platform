@@ -162,7 +162,7 @@ export function FoundersCampaign({
         <div>
           <h1
             id="campana"
-            className="text-[48px] font-bold leading-none tracking-tight text-forest sm:text-[76px]"
+            className="text-[48px] font-bold leading-none tracking-tight text-forest sm:text-[60px] 2xl:text-[76px]"
           >
             Los primeros en crecer.
           </h1>
@@ -180,7 +180,7 @@ export function FoundersCampaign({
         <PinPhotos />
       </section>
 
-      <ul className="relative mx-2 -mt-10 grid gap-6 rounded-[32px] border border-cloud bg-snow p-6 sm:grid-cols-2 lg:mx-12 lg:grid-cols-4">
+      <ul className="relative mx-2 -mt-10 grid gap-6 rounded-[32px] border border-cloud bg-snow p-6 sm:grid-cols-2 lg:mx-12 xl:grid-cols-4">
         {FACTS.map(([Icon, title, text]) => (
           <li key={title} className="flex items-center gap-4">
             <span className="flex size-13 shrink-0 items-center justify-center rounded-full bg-lime-wash text-forest">
