@@ -2,8 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { CatalogListing } from '../../../components/catalog-listing';
-import { serverApi } from '../../../lib/api';
+import { getConfig, serverApi } from '../../../lib/api';
 import { findCategoryPath, listingParams } from '../../../lib/catalog';
+import { shareMetadata } from '../../../lib/share';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -19,10 +20,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const path = await load(slug);
   const current = path?.at(-1);
-  return {
-    title: current?.name ?? 'Categoría',
-    alternates: { canonical: `/categoria/${slug}` },
-  };
+  if (!current) return { title: 'Categoría' };
+  const appName = (await getConfig())?.appName ?? 'AquíYa';
+  return shareMetadata({
+    appName,
+    title: current.name,
+    description: `Productos de ${current.name} de negocios locales en ${appName}.`,
+    path: `/categoria/${slug}`,
+  });
 }
 
 export default async function CategoryPage({ params, searchParams }: Props) {

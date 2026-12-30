@@ -8,6 +8,7 @@ import { WhatsAppButton } from '../../../components/whatsapp-button';
 import { getConfig, serverApi } from '../../../lib/api';
 import { formatMinor, formatWeight, storeMessage } from '@marketplace/contracts';
 import { listingParams } from '../../../lib/catalog';
+import { shareMetadata } from '../../../lib/share';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -26,7 +27,23 @@ async function load(slug: string) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const merchant = await load(slug).catch(() => null);
-  return { title: merchant?.name ?? 'Tienda' };
+  if (!merchant) return { title: 'Tienda' };
+  const appName = (await getConfig())?.appName ?? 'AquíYa';
+  return shareMetadata({
+    appName,
+    title: merchant.name,
+    description: merchant.description?.trim() || `Productos de ${merchant.name} en ${appName}.`,
+    path: `/tiendas/${slug}`,
+    // El logo es cuadrado y pequeño: tarjeta compacta. Sin logo se usa la imagen de la marca.
+    ...(merchant.logoSha256
+      ? {
+          image: {
+            url: `/api/v1/merchants/${slug}/logo?v=${merchant.logoSha256.slice(0, 12)}`,
+          },
+          card: 'summary' as const,
+        }
+      : {}),
+  });
 }
 
 export default async function MerchantPage({ params, searchParams }: Props) {

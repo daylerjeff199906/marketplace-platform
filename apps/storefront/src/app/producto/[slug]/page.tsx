@@ -10,6 +10,7 @@ import { ShareButtons } from '../../../components/share-buttons';
 import { WhatsAppButton } from '../../../components/whatsapp-button';
 import { getConfig, serverApi } from '../../../lib/api';
 import { buildHref, first, mediaUrl } from '../../../lib/catalog';
+import { shareMetadata } from '../../../lib/share';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -29,12 +30,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const product = await load(slug).catch(() => null);
   if (!product) return { title: 'Producto' };
-  return {
+  const appName = (await getConfig())?.appName ?? 'AquíYa';
+  const photo = product.media[0];
+  return shareMetadata({
+    appName,
     title: product.name,
-    description: product.description.slice(0, 160),
-    alternates: { canonical: `/producto/${slug}` },
-    openGraph: product.media[0] ? { images: [mediaUrl(product.media[0].id)] } : {},
-  };
+    description: product.description.trim() || `Mira ${product.name} en ${appName}.`,
+    path: `/producto/${slug}`,
+    image: photo ? { url: mediaUrl(photo.id) } : undefined,
+  });
 }
 
 export default async function ProductPage({ params, searchParams }: Props) {

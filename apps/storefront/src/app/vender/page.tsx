@@ -4,18 +4,25 @@ import { whatsappLink } from '@marketplace/contracts';
 import { buttonClasses } from '@marketplace/ui';
 import { FoundersCampaign } from '../../components/founders-campaign';
 import { getConfig, SELLER_URL } from '../../lib/api';
+import { shareMetadata } from '../../lib/share';
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getConfig();
+  const appName = config?.appName ?? 'AquíYa';
   return config?.salesMode === 'catalog'
-    ? {
+    ? shareMetadata({
+        appName,
         title: 'Vendedores fundadores',
-        description: `Sé de los primeros negocios en ${config.appName}: te acompañamos a abrir tu tienda digital.`,
-      }
-    : {
+        description: `Los primeros en crecer. Convocamos a emprendedores y negocios de Iquitos a formar la primera comunidad comercial de ${appName}.`,
+        path: '/vender',
+        image: { url: '/vender/compartir.jpg', width: 1200, height: 630 },
+      })
+    : shareMetadata({
+        appName,
         title: 'Vender en el marketplace',
         description: 'Abre tu tienda, muestra tu catálogo y cobra directo en tu cuenta.',
-      };
+        path: '/vender',
+      });
 }
 
 const NEED: [string, string][] = [
