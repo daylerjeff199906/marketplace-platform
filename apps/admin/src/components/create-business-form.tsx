@@ -3,7 +3,15 @@
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
-import { Alert, Button, Card, SelectField, TextField, buttonClasses } from '@marketplace/ui';
+import {
+  Alert,
+  Button,
+  Card,
+  SelectField,
+  TextField,
+  buttonClasses,
+  PhoneField,
+} from '@marketplace/ui';
 import { SetupLinkShare } from './setup-link-share';
 
 type Created = {
@@ -129,19 +137,19 @@ export function CreateBusinessForm() {
             hint="Aquí llega el enlace para activar su cuenta."
             error={fieldError('ownerEmail')}
           />
-          <TextField
+          <PhoneField
             label="Teléfono de contacto"
             name="contactPhone"
-            type="tel"
             required
             error={fieldError('contactPhone')}
+            autoComplete="off"
           />
-          <TextField
+          <PhoneField
             label="WhatsApp para pedidos (opcional)"
             name="whatsappNumber"
-            type="tel"
-            hint="Si lo dejas vacío se usa el teléfono de contacto. Ej. +51 999 888 777"
+            hint="Si lo dejas vacío se usa el teléfono de contacto."
             error={fieldError('whatsappNumber')}
+            autoComplete="off"
           />
         </fieldset>
         <Button type="submit" loading={pending}>

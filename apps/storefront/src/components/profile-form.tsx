@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
-import { Alert, Button, TextField } from '@marketplace/ui';
+import { Alert, Button, TextField, PhoneField } from '@marketplace/ui';
 
 export function ProfileForm({ displayName, phone }: { displayName: string; phone: string | null }) {
   const router = useRouter();
@@ -49,10 +49,9 @@ export function ProfileForm({ displayName, phone }: { displayName: string; phone
         required
         error={error?.fieldErrors.displayName?.[0]}
       />
-      <TextField
+      <PhoneField
         label="Teléfono"
         name="phone"
-        type="tel"
         defaultValue={phone ?? ''}
         autoComplete="tel"
         error={error?.fieldErrors.phone?.[0]}

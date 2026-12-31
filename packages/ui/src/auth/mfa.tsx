@@ -6,6 +6,7 @@ import { ApiError, createApiClient } from '@marketplace/api-client';
 import type { MfaSetupDto } from '@marketplace/contracts';
 import { Alert } from '../feedback';
 import { TextField } from '../forms';
+import { OtpField } from '../otp-field';
 import { Button } from '../primitives';
 
 const api = createApiClient({ app: 'admin' });
@@ -82,15 +83,11 @@ export function MfaChallengeForm({ redirectTo }: { redirectTo: string }) {
           hint="Cada código sirve una sola vez."
         />
       ) : (
-        <TextField
+        <OtpField
           key="totp"
           label="Código de 6 dígitos"
           name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
           required
-          maxLength={7}
-          placeholder="000 000"
           hint="Ábrelo en tu app autenticadora (Google Authenticator, Authy, 1Password…)."
         />
       )}
@@ -263,15 +260,7 @@ export function MfaEnrollFlow({
         </li>
         <li>Escribe el código de 6 dígitos que muestra la app para confirmar.</li>
       </ol>
-      <TextField
-        label="Código de 6 dígitos"
-        name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        required
-        maxLength={7}
-        placeholder="000 000"
-      />
+      <OtpField label="Código de 6 dígitos" name="code" required />
       <Button type="submit" loading={pending} className="w-full">
         Activar verificación
       </Button>

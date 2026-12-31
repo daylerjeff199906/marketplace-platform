@@ -11,6 +11,7 @@ import {
   ConfirmDialog,
   TextareaField,
   TextField,
+  PhoneField,
 } from '@marketplace/ui';
 
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : 'Ocurrió un error inesperado.');
@@ -227,12 +228,10 @@ export function StoreSettings({
         className="space-y-4 rounded-panel border border-cloud bg-snow p-5"
       >
         <h2 className="text-lg font-semibold">Datos públicos</h2>
-        <TextField
+        <PhoneField
           label="WhatsApp para pedidos"
           name="whatsappNumber"
-          type="tel"
           defaultValue={store.whatsappNumber ? `+${store.whatsappNumber}` : ''}
-          placeholder="+51 999 888 777"
           hint={
             store.publicWhatsapp && !store.whatsappNumber
               ? `Si lo dejas vacío usamos tu teléfono de contacto (+${store.publicWhatsapp}).`

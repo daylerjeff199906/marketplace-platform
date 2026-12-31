@@ -16,3 +16,4 @@ export * from './whatsapp.js';
 export * from './customers.js';
 export * from './purchasing.js';
 export * from './sales.js';
+export * from './phone.js';

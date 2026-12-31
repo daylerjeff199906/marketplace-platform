@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { createApiClient } from '@marketplace/api-client';
 import { normalizeWhatsapp, whatsappLink } from '@marketplace/contracts';
-import { Button, Dialog, TextField, buttonClasses } from '@marketplace/ui';
+import { Button, Dialog, TextField, buttonClasses, PhoneField } from '@marketplace/ui';
 
 /**
  * «Pedir por WhatsApp». Antes de abrir el chat se piden nombre y teléfono para que el negocio sepa quién consulta y
@@ -88,13 +88,10 @@ export function WhatsAppButton({
             autoComplete="name"
             error={error.name}
           />
-          <TextField
+          <PhoneField
             label="Tu teléfono"
             name="phone"
-            type="tel"
-            inputMode="tel"
             required
-            maxLength={30}
             autoComplete="tel"
             error={error.phone}
           />

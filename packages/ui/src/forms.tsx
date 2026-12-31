@@ -20,7 +20,7 @@ interface FieldShellProps {
   required?: boolean | undefined;
 }
 
-function FieldShell({
+export function FieldShell({
   id,
   label,
   error,
@@ -66,7 +66,7 @@ function FieldShell({
   );
 }
 
-const describedBy = (id: string, error?: string, hint?: string) =>
+export const describedBy = (id: string, error?: string, hint?: string) =>
   error ? `${id}-error` : hint ? `${id}-hint` : undefined;
 
 export interface TextFieldProps

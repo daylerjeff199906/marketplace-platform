@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
 import { PERU_DEPARTMENTS, type AddressDto } from '@marketplace/contracts';
-import { Alert, Button, CheckboxField, SelectField, TextField } from '@marketplace/ui';
+import { Alert, Button, CheckboxField, SelectField, TextField, PhoneField } from '@marketplace/ui';
 
 /**
  * Alta de dirección de entrega en Perú: eliges el departamento y escribes provincia y distrito. El costo de envío
@@ -84,15 +84,7 @@ export function AddressForm({
           autoComplete="name"
           error={fe('recipientName')}
         />
-        <TextField
-          label="Teléfono"
-          name="phone"
-          required
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="+51 987 654 321"
-          error={fe('phone')}
-        />
+        <PhoneField label="Teléfono" name="phone" required autoComplete="tel" error={fe('phone')} />
       </div>
       <TextField
         label="Dirección"

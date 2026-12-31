@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { ApiError, createApiClient } from '@marketplace/api-client';
 import type { MfaStatusDto } from '@marketplace/contracts';
-import { Alert, Button, PasswordField, StatusBadge, TextField } from '@marketplace/ui';
+import { Alert, Button, PasswordField, StatusBadge, OtpField } from '@marketplace/ui';
 import { MfaEnrollFlow } from '@marketplace/ui/auth';
 
 const api = createApiClient({ app: 'admin' });
@@ -111,17 +111,14 @@ export function MfaManager({ status }: { status: MfaStatusDto }) {
             <p className="text-sm text-steel">Guárdalos ahora: no volverán a mostrarse.</p>
           </>
         ) : null}
-        <form method="post" onSubmit={regenerate} className="flex items-end gap-2" noValidate>
-          <div className="flex-1">
-            <TextField
-              label="Código de tu app"
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={7}
-              required
-              placeholder="000 000"
-            />
+        <form
+          method="post"
+          onSubmit={regenerate}
+          className="flex flex-wrap items-end gap-3"
+          noValidate
+        >
+          <div className="w-full max-w-[336px]">
+            <OtpField label="Código de tu app" name="code" required />
           </div>
           <Button type="submit" variant="secondary" loading={pending === 'regen'}>
             Generar nuevos
@@ -152,15 +149,7 @@ export function MfaManager({ status }: { status: MfaStatusDto }) {
             autoComplete="current-password"
             required
           />
-          <TextField
-            label="Código de tu app"
-            name="code"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            maxLength={7}
-            required
-            placeholder="000 000"
-          />
+          <OtpField label="Código de tu app" name="code" required />
           <Button type="submit" variant="danger" loading={pending === 'disable'}>
             Desactivar verificación
           </Button>

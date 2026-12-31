@@ -22,6 +22,7 @@ import {
   StatusBadge,
   TextField,
   TextareaField,
+  PhoneField,
 } from '@marketplace/ui';
 import { fieldError, toApiError } from '../lib/client';
 
@@ -245,7 +246,7 @@ export function CustomerManager({
         open={editing !== null}
         onClose={() => !pending && setEditing(null)}
         title={current ? (canWrite ? 'Editar cliente' : 'Cliente') : 'Nuevo cliente'}
-        description="Indica al menos un teléfono (con código de país, ej. 51987654321) o un correo."
+        description="Indica al menos un teléfono o un correo."
       >
         <form noValidate onSubmit={save} className="space-y-4" key={current?.id ?? 'new'}>
           {error ? (
@@ -262,14 +263,13 @@ export function CustomerManager({
             readOnly={!canWrite}
             error={fieldError(error, 'name')}
           />
-          <TextField
+          <PhoneField
             label="Teléfono / WhatsApp"
             name="phone"
-            inputMode="tel"
-            maxLength={30}
             defaultValue={current?.phone ?? ''}
             readOnly={!canWrite}
             error={fieldError(error, 'phone')}
+            autoComplete="off"
           />
           <TextField
             label="Correo"

@@ -15,6 +15,7 @@ import {
   TextField,
   TextareaField,
   buttonClasses,
+  PhoneField,
 } from '@marketplace/ui';
 import { fieldError, toApiError } from '../lib/client';
 
@@ -266,14 +267,13 @@ export function SupplierManager({
             readOnly={!canWrite}
             error={fieldError(error, 'contactName')}
           />
-          <TextField
+          <PhoneField
             label="Teléfono / WhatsApp"
             name="phone"
-            inputMode="tel"
-            maxLength={30}
             defaultValue={current?.phone ?? ''}
             readOnly={!canWrite}
             error={fieldError(error, 'phone')}
+            autoComplete="off"
           />
           <TextField
             label="Correo"

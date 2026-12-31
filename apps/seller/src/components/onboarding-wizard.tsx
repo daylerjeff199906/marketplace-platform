@@ -19,6 +19,7 @@ import {
   SelectField,
   TextField,
   TextareaField,
+  PhoneField,
 } from '@marketplace/ui';
 import { ResendVerification } from '@marketplace/ui/auth';
 
@@ -261,12 +262,10 @@ export function OnboardingWizard({
             required
             error={fe('contactEmail')}
           />
-          <TextField
+          <PhoneField
             label="Teléfono o WhatsApp de contacto"
             name="contactPhone"
-            type="tel"
             defaultValue={merchant?.contactPhone ?? ''}
-            placeholder="+51 999 999 999"
             required
             error={fe('contactPhone')}
           />
